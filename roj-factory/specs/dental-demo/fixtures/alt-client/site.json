@@ -1,0 +1,97 @@
+{
+  "demo": true,
+  "lang": "sr-Latn",
+  "business": {
+    "name": "Studio Osmeh Test",
+    "schemaType": "Dentist",
+    "tagline": "Demonstraciona stomatološka ordinacija",
+    "logo": {
+      "src": null,
+      "alt": "Studio Osmeh Test"
+    }
+  },
+  "contact": {
+    "phone": "+381210000001",
+    "phoneDisplay": "+381 21 000 0001 (test)",
+    "email": "test@example.org",
+    "address": {
+      "street": "Test bulevar 5",
+      "city": "Novi Sad",
+      "postalCode": "21000",
+      "country": "RS"
+    },
+    "mapUrl": null
+  },
+  "hours": [
+    {
+      "days": [
+        "Mo",
+        "Tu",
+        "We",
+        "Th",
+        "Fr"
+      ],
+      "opens": "09:00",
+      "closes": "20:00"
+    },
+    {
+      "days": [
+        "Sa"
+      ],
+      "opens": "09:00",
+      "closes": "14:00"
+    }
+  ],
+  "hoursNote": "Nedeljom i praznicima ne radimo. (Demo podaci)",
+  "theme": {
+    "colors": {
+      "primary": "#6B2D5C",
+      "primaryContrast": "#FFFFFF",
+      "accent": "#2F9C95",
+      "background": "#FFFFFF",
+      "surface": "#FFFFFF",
+      "text": "#14201F",
+      "muted": "#5B6B69"
+    },
+    "fonts": {
+      "heading": "Inter Variable",
+      "body": "Inter Variable"
+    },
+    "radius": "lg"
+  },
+  "seo": {
+    "siteUrl": "https://studio-osmeh-test.pages.dev",
+    "titleTemplate": "%s – Studio Osmeh Test",
+    "defaultDescription": "Dental Studio Demo je demonstracioni sajt stomatološke ordinacije koji prikazuje usluge, cenovnik i zakazivanje termina.",
+    "ogImage": "/images/og.jpg"
+  },
+  "booking": {
+    "mode": "demo",
+    "url": null
+  },
+  "nav": [
+    {
+      "label": "Početna",
+      "href": "/"
+    },
+    {
+      "label": "Usluge",
+      "href": "/usluge/"
+    },
+    {
+      "label": "O ordinaciji",
+      "href": "/o-ordinaciji/"
+    },
+    {
+      "label": "Cenovnik",
+      "href": "/cenovnik/"
+    },
+    {
+      "label": "Kontakt i zakazivanje",
+      "href": "/kontakt/"
+    }
+  ],
+  "legal": {
+    "privacyPath": "/politika-privatnosti/"
+  }
+}

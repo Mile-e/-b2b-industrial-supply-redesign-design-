@@ -1,0 +1,42 @@
+{
+  "currency": "RSD",
+  "note": "Cene su demonstracione i služe samo kao primer prikaza cenovnika. Tačna cena određuje se nakon pregleda.",
+  "categories": [
+    {
+      "name": "Pregledi i prevencija",
+      "items": [
+        {
+          "name": "Kontrolni pregled",
+          "price": 3100
+        },
+        {
+          "name": "Uklanjanje kamenca i poliranje",
+          "price": 4000
+        },
+        {
+          "name": "Retroalveolarni snimak",
+          "price": 1000
+        }
+      ]
+    },
+    {
+      "name": "Konzervativna stomatologija",
+      "items": [
+        {
+          "name": "Kompozitna ispuna – jedna površina",
+          "price": 5500
+        },
+        {
+          "name": "Kompozitna ispuna – dve površine",
+          "price": 7000
+        },
+        {
+          "name": "Lečenje kanala korena",
+          "price": 9000,
+          "from": true,
+          "note": "po kanalu"
+        }
+      ]
+    }
+  ]
+}

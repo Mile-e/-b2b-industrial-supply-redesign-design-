@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# roj-exec – izvršava JEDAN zadatak spoljnim izvršnim agentom u izolovanoj kopiji sajta.
+#
+#   scripts/roj-exec <zadatak.md> --site sites/dental-demo-b [--executor opencode|stub]
+#                    [--attempts N] [--timeout MIN]
+#
+# Format zadatka (front matter između --- linija):
+#   id: B-003
+#   allow: src/components/* src/pages/* src/styles/* public/*    (dozvoljene putanje)
+#   check: npm run build                                          (kriterijum prolaza)
+#
+# Bezbednost: kopija bez git remote-a i kredencijala, čisto okruženje (env -i), privremeni
+# HOME, OpenCode dozvole (bez mreže i instalacija), čuvar putanja, ograničen broj pokušaja,
+# vremensko ograničenje, budžetska provera. Patch se NIKAD ne primenjuje automatski:
+# Claude ga pregleda i primenjuje (git apply).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TASK="${1:?zadatak.md}"; shift
+SITE=""; EXECUTOR="${ROJ_EXECUTOR:-opencode}"
+ATTEMPTS="$(jq .maxAttemptsPerTask "$ROOT/metrics/budget.json")"
+TIMEOUT_MIN="$(jq .taskTimeoutMinutes "$ROOT/metrics/budget.json")"
+while [[ $# -gt 0 ]]; do case "$1" in
+  --site) SITE="$2"; shift 2;; --executor) EXECUTOR="$2"; shift 2;;
+  --attempts) ATTEMPTS="$2"; shift 2;; --timeout) TIMEOUT_MIN="$2"; shift 2;;
+  *) echo "nepoznat argument $1" >&2; exit 2;; esac; done
+[[ -n "$SITE" && -d "$SITE" ]] || { echo "--site je obavezan" >&2; exit 2; }
+SITE="$(cd "$SITE" && pwd)"
+
+fm() { awk -v k="$1" 'NR==1&&$0=="---"{f=1;next} f&&$0=="---"{exit} f&&index($0,k": ")==1{sub(k": ","");print}' "$TASK"; }
+ID="$(fm id)"; ALLOW="$(fm allow)"; CHECK="$(fm check)"; CHECK="${CHECK:-npm run build}"
+[[ -n "$ID" && -n "$ALLOW" ]] || { echo "zadatak mora imati 'id' i 'allow' u front matter-u" >&2; exit 2; }
+FORBIDDEN="package.json package-lock.json astro.config.mjs content/* src/config/schema.ts src/lib/content.ts AGENTS.md opencode.json .git/*"
+
+RUN_ID="$ID-$(date -u +%Y%m%dT%H%M%SZ)"; RUN="$ROOT/runs/exec/$RUN_ID"; mkdir -p "$RUN"
+SANDBOX="$(mktemp -d)"; WORK="$SANDBOX/work"; mkdir -p "$WORK" "$SANDBOX/home"
+cleanup() { rm -rf "$SANDBOX"; }; trap cleanup EXIT
+
+# 1. izolovana kopija
+tar -C "$SITE" --exclude=./dist --exclude=./.astro --exclude=./.git -cf - . | tar -C "$WORK" -xf -
+cp "$ROOT/config/AGENTS.sandbox.md" "$WORK/AGENTS.md"
+cp "$ROOT/config/opencode.sandbox.json" "$WORK/opencode.json"
+( cd "$WORK" && git init -q && git -c user.name=roj -c user.email=roj@localhost add -A >/dev/null \
+  && git -c user.name=roj -c user.email=roj@localhost commit -qm baseline )
+
+# 2. prompt = pravila + zadatak
+{ sed -n '/^---$/,/^---$/!p' "$TASK"; } > "$RUN/prompt.md"
+
+vllm_tokens() { [[ "$EXECUTOR" == opencode && -n "${ROJ_LLM_BASE_URL:-}" ]] || { echo 0; return; }
+  curl -fsS --max-time 10 "${ROJ_LLM_BASE_URL%/v1}/metrics" 2>/dev/null | awk -v m="$1" '$1==m{s+=$2} END{print int(s)}'; }
+P0="$(vllm_tokens vllm:prompt_tokens_total)"; G0="$(vllm_tokens vllm:generation_tokens_total)"
+
+run_executor() { local prompt="$1"
+  case "$EXECUTOR" in
+    stub) ( cd "$WORK" && env -i PATH="$PATH" HOME="$SANDBOX/home" STUB_MODE="${STUB_MODE:-good}" \
+            timeout "${TIMEOUT_MIN}m" bash "$ROOT/scripts/executors/stub.sh" ) ;;
+    opencode)
+      command -v opencode >/dev/null || { echo "opencode nije instaliran (zahteva odobrenje)" >&2; return 127; }
+      node "$ROOT/scripts/budget.mjs" check >/dev/null || return 3
+      : "${ROJ_LLM_BASE_URL:?}" "${ROJ_LLM_API_KEY:?}"
+      ( cd "$WORK" && env -i PATH="$PATH" HOME="$SANDBOX/home" TERM=dumb \
+          ROJ_LLM_BASE_URL="$ROJ_LLM_BASE_URL" ROJ_LLM_API_KEY="$ROJ_LLM_API_KEY" \
+          timeout "${TIMEOUT_MIN}m" opencode run --model nanbeige/nanbeige4.3-33b "$prompt" ) ;;
+    *) echo "nepoznat izvršilac $EXECUTOR" >&2; return 2 ;;
+  esac; }
+
+T0=$SECONDS; attempt=0; failed=0; passed=false; feedback=""
+while (( attempt < ATTEMPTS )); do
+  attempt=$((attempt+1)); echo "== pokušaj $attempt/$ATTEMPTS ($EXECUTOR)"
+  prompt="$(cat "$RUN/prompt.md")${feedback}"
+  if ! run_executor "$prompt" > "$RUN/attempt-$attempt.log" 2>&1; then
+    rc=$?; echo "izvršilac završio sa kodom $rc"; [[ $rc == 3 || $rc == 127 ]] && { failed=$((failed+1)); break; }
+  fi
+  if ( cd "$WORK" && env -i PATH="$PATH" HOME="$SANDBOX/home" bash -c "$CHECK" ) > "$RUN/check-$attempt.log" 2>&1; then
+    passed=true; echo "provera prošla"; break
+  fi
+  failed=$((failed+1)); echo "provera NIJE prošla"
+  feedback=$'\n\n## Previous attempt failed the check `'"$CHECK"$'`. Fix it. Last output:\n```\n'"$(tail -60 "$RUN/check-$attempt.log")"$'\n```\n'
+done
+
+# 3. čuvar putanja + patch
+( cd "$WORK" && git add -A >/dev/null && git diff --cached --name-only ) > "$RUN/files.txt"
+violations=()
+while IFS= read -r f; do [[ -z "$f" ]] && continue
+  ok=false; for g in $ALLOW; do [[ "$f" == $g ]] && ok=true; done
+  for g in $FORBIDDEN; do [[ "$f" == $g ]] && ok=false; done
+  $ok || violations+=("$f")
+done < "$RUN/files.txt"
+( cd "$WORK" && git diff --cached --binary ) > "$RUN/patch.diff"
+if (( ${#violations[@]} )); then passed=false; printf '%s\n' "${violations[@]}" > "$RUN/violations.txt"
+  echo "ČUVAR PUTANJA: izmene van dozvoljenog opsega -> patch odbijen:"; printf '  %s\n' "${violations[@]}"; fi
+
+P1="$(vllm_tokens vllm:prompt_tokens_total)"; G1="$(vllm_tokens vllm:generation_tokens_total)"
+result="$(jq -n --arg task "$ID" --arg run "$RUN_ID" --arg ex "$EXECUTOR" --argjson a "$attempt" --argjson f "$failed" \
+  --argjson p "$passed" --argjson s "$((SECONDS-T0))" --argjson pt "$((P1-P0))" --argjson gt "$((G1-G0))" \
+  --argjson files "$(wc -l < "$RUN/files.txt")" --argjson v "${#violations[@]}" \
+  '{ts:(now|todate), kind:"task", version:"B", task:$task, run:$run, executor:$ex, attempts:$a, failedAttempts:$f,
+    passed:$p, wallSec:$s, promptTokens:$pt, generatedTokens:$gt, filesChanged:$files, guardViolations:$v}')"
+echo "$result" > "$RUN/result.json"
+[[ "$EXECUTOR" == stub ]] || echo "$result" | jq -c . >> "$ROOT/metrics/events.jsonl"
+echo "$result" | jq .
+if $passed; then echo "Patch za pregled: $RUN/patch.diff   (primena: git -C <sajt> apply $RUN/patch.diff)"; exit 0; fi
+exit 1

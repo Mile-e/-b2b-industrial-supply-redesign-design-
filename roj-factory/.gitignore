@@ -1,0 +1,12 @@
+node_modules/
+sites/*/node_modules/
+sites/*/dist/
+sites/*/.astro/
+runs/*
+!runs/.gitkeep
+test-results/
+playwright-report/
+.env
+*.env.local
+config/roj-exec.env
+sites/_qa-*/

@@ -1,0 +1,118 @@
+{
+  "demoNotice": "Ovo je demonstracioni sajt. Ordinacija, kontakt podaci i cene su izmišljeni i služe samo kao primer.",
+  "home": {
+    "seo": {
+      "title": "Stomatološka ordinacija u Beogradu",
+      "description": "Dental Studio Demo: pregledi, estetske ispune, izbeljivanje i protetika. Demonstracioni sajt stomatološke ordinacije sa online zakazivanjem."
+    },
+    "hero": {
+      "eyebrow": "Stomatološka ordinacija · Beograd",
+      "title": "Briga o vašem osmehu, korak po korak",
+      "lead": "Pregled, jasan plan i dogovor pre svakog postupka. Zakažite termin online ili telefonom.",
+      "primaryCta": "Zakažite termin",
+      "secondaryCta": "Pogledajte usluge",
+      "image": { "src": "/images/hero.jpg", "alt": "Svetla i moderna stomatološka ordinacija", "width": 1600, "height": 1067 }
+    },
+    "highlights": [
+      { "title": "Plan pre početka", "text": "Pre svakog postupka dobijate objašnjenje i okvirnu cenu.", "icon": "clipboard" },
+      { "title": "Termini i subotom", "text": "Radimo radnim danima do 20 h i subotom do 14 h.", "icon": "calendar" },
+      { "title": "Na jednom mestu", "text": "Prevencija, estetika, protetika i dečja stomatologija.", "icon": "home" }
+    ],
+    "process": {
+      "title": "Kako izgleda prva poseta",
+      "steps": [
+        { "title": "Zakazivanje", "text": "Pošaljite zahtev preko forme ili nas pozovite." },
+        { "title": "Pregled i razgovor", "text": "Stomatolog pregleda zube i razgovara sa vama o nalazu." },
+        { "title": "Plan i dogovor", "text": "Dobijate predlog terapije i cenu, a odluka je vaša." }
+      ]
+    },
+    "ctaBand": {
+      "title": "Spremni za pregled?",
+      "text": "Pošaljite zahtev za termin, a mi ćemo vas kontaktirati radi potvrde.",
+      "cta": "Zakažite termin"
+    }
+  },
+  "services": {
+    "seo": {
+      "title": "Usluge",
+      "description": "Pregled usluga ordinacije Dental Studio Demo: prevencija, estetske ispune, izbeljivanje, implantologija, dečja stomatologija i protetika."
+    },
+    "title": "Usluge",
+    "lead": "Svaka terapija počinje pregledom i razgovorom. Ispod je pregled oblasti kojima se bavimo."
+  },
+  "about": {
+    "seo": {
+      "title": "O ordinaciji",
+      "description": "Upoznajte Dental Studio Demo: naš pristup pacijentima, prostor ordinacije i način rada. Demonstracioni sadržaj za primer sajta."
+    },
+    "title": "O ordinaciji",
+    "lead": "Mirna atmosfera, jasna komunikacija i dovoljno vremena za svakog pacijenta.",
+    "sections": [
+      {
+        "title": "Naš pristup",
+        "paragraphs": [
+          "Verujemo da pacijent treba da razume svaki korak terapije. Zato pre početka objašnjavamo nalaz, opcije i troškove.",
+          "Termine planiramo tako da imamo dovoljno vremena za razgovor i pregled, bez žurbe."
+        ]
+      },
+      {
+        "title": "Prostor",
+        "paragraphs": [
+          "Ordinacija se nalazi u mirnom delu grada, sa čekaonicom i dve opremljene radne sobe.",
+          "Instrumenti se sterilišu u skladu sa važećim propisima, a prostor se redovno dezinfikuje."
+        ]
+      }
+    ],
+    "values": [
+      { "title": "Jasnoća", "text": "Objašnjenje nalaza i cene pre početka rada.", "icon": "message" },
+      { "title": "Vreme", "text": "Termini planirani bez žurbe.", "icon": "clock" },
+      { "title": "Higijena", "text": "Sterilizacija i dezinfekcija po propisima.", "icon": "shield" }
+    ],
+    "gallery": [
+      { "src": "/images/about-cekaonica.jpg", "alt": "Čekaonica sa udobnim foteljama i biljkama", "width": 1200, "height": 800 },
+      { "src": "/images/about-ordinacija.jpg", "alt": "Radna soba sa stomatološkom stolicom", "width": 1200, "height": 800 },
+      { "src": "/images/about-recepcija.jpg", "alt": "Recepcija ordinacije", "width": 1200, "height": 800 }
+    ],
+    "teamNote": "Na pravom sajtu ovde se predstavlja tim ordinacije, uz podatke koje dostavi i odobri klijent."
+  },
+  "pricing": {
+    "seo": {
+      "title": "Cenovnik",
+      "description": "Cenovnik stomatoloških usluga ordinacije Dental Studio Demo. Prikazane cene su demonstracione i služe kao primer prikaza."
+    },
+    "title": "Cenovnik",
+    "lead": "Okvirne cene najčešćih usluga. Tačna cena određuje se nakon pregleda."
+  },
+  "contact": {
+    "seo": {
+      "title": "Kontakt i zakazivanje",
+      "description": "Zakažite termin u ordinaciji Dental Studio Demo: forma za zahtev, telefon, adresa i radno vreme. Demonstracioni kontakt podaci."
+    },
+    "title": "Kontakt i zakazivanje",
+    "lead": "Pošaljite zahtev za termin i javićemo vam se radi potvrde. Za hitne slučajeve pozovite telefonom.",
+    "form": {
+      "title": "Zahtev za termin",
+      "consentLabel": "Saglasan/saglasna sam da se moji podaci koriste isključivo radi zakazivanja termina.",
+      "submitLabel": "Pošalji zahtev",
+      "demoSuccess": "Hvala! Ovo je demo sajt, pa zahtev nije poslat. Na pravom sajtu ordinacija bi vas kontaktirala radi potvrde termina."
+    }
+  },
+  "privacy": {
+    "seo": {
+      "title": "Politika privatnosti",
+      "description": "Politika privatnosti demonstracionog sajta Dental Studio Demo: koji se podaci prikupljaju preko forme i u koje svrhe se koriste."
+    },
+    "title": "Politika privatnosti",
+    "paragraphs": [
+      "Ovo je demonstracioni sajt. Podaci uneti u formu za zakazivanje se ne šalju i ne čuvaju.",
+      "Na pravom sajtu ovde se navodi rukovalac podacima, svrha obrade, rok čuvanja i prava lica u skladu sa Zakonom o zaštiti podataka o ličnosti.",
+      "Sajt ne koristi kolačiće za praćenje niti učitava sadržaj sa servisa trećih strana."
+    ]
+  },
+  "faq": [
+    { "q": "Kako da zakažem termin?", "a": "Popunite formu na stranici Kontakt i zakazivanje ili nas pozovite telefonom. Termin potvrđujemo pozivom ili porukom." },
+    { "q": "Da li mogu da dobijem cenu pre početka terapije?", "a": "Da. Nakon pregleda dobijate predlog terapije i okvirnu cenu, pre nego što se odlučite." },
+    { "q": "Da li radite subotom?", "a": "Da, subotom radimo od 9 do 14 časova." },
+    { "q": "Šta da ponesem na prvi pregled?", "a": "Ako ih imate, ponesite ranije snimke i spisak lekova koje koristite." }
+  ]
+}

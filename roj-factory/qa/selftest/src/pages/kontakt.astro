@@ -1,0 +1,27 @@
+---
+import Base from "../layouts/Base.astro";
+import { pages, services, site } from "../lib/content";
+const f = pages.contact.form;
+const dayNames = { Mo: "Pon", Tu: "Uto", We: "Sre", Th: "Čet", Fr: "Pet", Sa: "Sub", Su: "Ned" } as const;
+---
+<Base title={pages.contact.seo.title} description={pages.contact.seo.description}>
+  <h1>{pages.contact.title}</h1>
+  <p>{site.contact.address.street}, {site.contact.address.city}</p>
+  <a href={`tel:${site.contact.phone}`}>{site.contact.phoneDisplay.replaceAll(" ", "\u00A0")}</a> <a href={`mailto:${site.contact.email}`}>{site.contact.email}</a>
+  <ul data-opening-hours>{site.hours.map((h) => <li>{h.days.map((d) => dayNames[d]).join(", ")}: {h.opens}–{h.closes}</li>)}</ul>
+  <form data-booking-form>
+    <h2>{f.title}</h2>
+    <label>Ime i prezime <input name="name" type="text" autocomplete="name" required /></label>
+    <label>Telefon <input name="phone" type="tel" autocomplete="tel" required /></label>
+    <label>Usluga <select name="service" required><option value="">Izaberite</option>{services.map((s) => <option>{s.name}</option>)}</select></label>
+    <label>Željeni datum <input name="date" type="date" /></label>
+    <label>Poruka <textarea name="message"></textarea></label>
+    <label><input type="checkbox" name="consent" required /> {f.consentLabel}</label>
+    <button type="submit">{f.submitLabel}</button>
+    <p data-booking-result role="status" hidden>{f.demoSuccess}</p>
+  </form>
+  <script>
+    const form = document.querySelector<HTMLFormElement>("[data-booking-form]");
+    form?.addEventListener("submit", (e) => { e.preventDefault(); form.querySelector<HTMLElement>("[data-booking-result]")!.hidden = false; });
+  </script>
+</Base>

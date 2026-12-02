@@ -1,0 +1,66 @@
+[
+  {
+    "slug": "kontrolni-pregled",
+    "name": "Kontrolni pregled i čišćenje",
+    "summary": "Redovan pregled, uklanjanje kamenca i saveti za svakodnevnu negu zuba.",
+    "body": [
+      "Pregled obuhvata razgovor o vašim navikama i eventualnim tegobama, pregled zuba i desni i, po potrebi, snimak.",
+      "Nakon pregleda dobijate objašnjenje nalaza i predlog daljih koraka, bez obaveze da ih odmah započnete."
+    ],
+    "icon": "check-circle",
+    "image": {
+      "src": "/images/service-pregled.jpg",
+      "alt": "Stomatološka stolica u svetloj ordinaciji",
+      "width": 1200,
+      "height": 800
+    }
+  },
+  {
+    "slug": "estetske-ispune",
+    "name": "Estetske ispune",
+    "summary": "Popravka oštećenih zuba materijalima u boji zuba.",
+    "body": [
+      "Ispune se rade kompozitnim materijalima čija se nijansa bira prema prirodnoj boji vaših zuba.",
+      "Stomatolog će vam pre početka objasniti postupak i očekivano trajanje intervencije."
+    ],
+    "icon": "sparkle",
+    "image": {
+      "src": "/images/service-ispune.jpg",
+      "alt": "Stomatološki instrumenti na sterilnom poslužavniku",
+      "width": 1200,
+      "height": 800
+    }
+  },
+  {
+    "slug": "izbeljivanje",
+    "name": "Izbeljivanje zuba",
+    "summary": "Profesionalno izbeljivanje uz prethodnu procenu da li je postupak pogodan za vas.",
+    "body": [
+      "Pre izbeljivanja obavlja se pregled kako bi se procenilo da li je postupak pogodan i koje su realne mogućnosti.",
+      "Rezultat zavisi od individualnih karakteristika zuba, o čemu ćete razgovarati sa stomatologom."
+    ],
+    "icon": "sun",
+    "image": {
+      "src": "/images/service-izbeljivanje.jpg",
+      "alt": "Svetla, uredna ordinacija sa prirodnim svetlom",
+      "width": 1200,
+      "height": 800
+    }
+  },
+  {
+    "slug": "implantologija",
+    "name": "Implantologija – konsultacije",
+    "summary": "Razgovor i procena mogućnosti nadoknade izgubljenih zuba.",
+    "body": [
+      "Na konsultacijama se razmatraju opcije za nadoknadu zuba, potrebna dijagnostika i okvirni plan.",
+      "Konačan plan terapije određuje stomatolog nakon pregleda i potrebnih snimaka."
+    ],
+    "icon": "layers",
+    "image": {
+      "src": "/images/service-implantologija.jpg",
+      "alt": "Model vilice na radnom stolu ordinacije",
+      "width": 1200,
+      "height": 800
+    }
+  }
+]

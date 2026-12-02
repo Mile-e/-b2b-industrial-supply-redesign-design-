@@ -1,0 +1,50 @@
+{
+  "demo": true,
+  "lang": "sr-Latn",
+  "business": {
+    "name": "Dental Studio Demo",
+    "schemaType": "Dentist",
+    "tagline": "Demonstraciona stomatološka ordinacija",
+    "logo": { "src": null, "alt": "Dental Studio Demo" }
+  },
+  "contact": {
+    "phone": "+381110000000",
+    "phoneDisplay": "+381 11 000 0000 (demo)",
+    "email": "kontakt@example.com",
+    "address": { "street": "Demo ulica 1", "city": "Beograd", "postalCode": "11000", "country": "RS" },
+    "mapUrl": null
+  },
+  "hours": [
+    { "days": ["Mo", "Tu", "We", "Th", "Fr"], "opens": "09:00", "closes": "20:00" },
+    { "days": ["Sa"], "opens": "09:00", "closes": "14:00" }
+  ],
+  "hoursNote": "Nedeljom i praznicima ne radimo. (Demo podaci)",
+  "theme": {
+    "colors": {
+      "primary": "#0F5C63",
+      "primaryContrast": "#FFFFFF",
+      "accent": "#E8A87C",
+      "background": "#FBFAF7",
+      "surface": "#FFFFFF",
+      "text": "#14201F",
+      "muted": "#5B6B69"
+    },
+    "fonts": { "heading": "Fraunces Variable", "body": "Manrope Variable" },
+    "radius": "lg"
+  },
+  "seo": {
+    "siteUrl": "https://dental-studio-demo.pages.dev",
+    "titleTemplate": "%s | Dental Studio Demo",
+    "defaultDescription": "Dental Studio Demo je demonstracioni sajt stomatološke ordinacije koji prikazuje usluge, cenovnik i zakazivanje termina.",
+    "ogImage": "/images/og.jpg"
+  },
+  "booking": { "mode": "demo", "url": null },
+  "nav": [
+    { "label": "Početna", "href": "/" },
+    { "label": "Usluge", "href": "/usluge/" },
+    { "label": "O ordinaciji", "href": "/o-ordinaciji/" },
+    { "label": "Cenovnik", "href": "/cenovnik/" },
+    { "label": "Kontakt i zakazivanje", "href": "/kontakt/" }
+  ],
+  "legal": { "privacyPath": "/politika-privatnosti/" }
+}

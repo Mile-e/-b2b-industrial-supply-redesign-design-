@@ -1,0 +1,10 @@
+---
+import Base from "../layouts/Base.astro";
+import { pages, pricing } from "../lib/content";
+const fmt = new Intl.NumberFormat("sr-Latn-RS");
+---
+<Base title={pages.pricing.seo.title} description={pages.pricing.seo.description}>
+  <h1>{pages.pricing.title}</h1>
+  {pricing.categories.map((c) => <section><h2>{c.name}</h2><ul>{c.items.map((i) => <li data-price-item>{i.name}: {i.from ? "od " : ""}{fmt.format(i.price)} {pricing.currency}</li>)}</ul></section>)}
+  <p>{pricing.note}</p>
+</Base>

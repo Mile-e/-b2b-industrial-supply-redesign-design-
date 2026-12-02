@@ -1,0 +1,30 @@
+# QA za sajtove u roj-factory. Pokreće se na push/PR; ne objavljuje ništa.
+# Objavu radi Cloudflare Pages Git integracija (vidi docs/DEPLOY_CLOUDFLARE.md).
+name: qa
+on:
+  push: { paths: ["sites/**", "qa/**", "scripts/qa.sh", "specs/**"] }
+  pull_request: { paths: ["sites/**", "qa/**", "scripts/qa.sh", "specs/**"] }
+permissions: { contents: read }
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [dental-demo-a, dental-demo-b]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Skip if site does not exist yet
+        id: exists
+        run: test -d "sites/${{ matrix.site }}" && echo "ok=true" >> "$GITHUB_OUTPUT" || echo "ok=false" >> "$GITHUB_OUTPUT"
+      - if: steps.exists.outputs.ok == 'true'
+        run: npm ci && npx playwright install --with-deps chromium
+      - if: steps.exists.outputs.ok == 'true'
+        run: (cd sites/${{ matrix.site }} && npm ci)
+      - if: steps.exists.outputs.ok == 'true'
+        run: bash scripts/qa.sh sites/${{ matrix.site }}
+      - if: always() && steps.exists.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with: { name: "qa-${{ matrix.site }}", path: runs/qa, retention-days: 14 }

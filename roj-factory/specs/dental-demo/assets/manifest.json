@@ -1,0 +1,16 @@
+{
+  "_doc": "Spisak fotografija za pilot. Obe verzije (A i B) dobijaju IDENTIČNE fajlove. Dok je status 'placeholder', slike su privremene i ne smeju na produkciju. Za svaku finalnu sliku obavezno popuniti source, license i licenseUrl (ili generator i prompt za AI slike).",
+  "images": [
+    { "file": "hero.jpg", "width": 1600, "height": 1067, "shot": "Svetla, moderna stomatološka ordinacija, prirodno svetlo, bez prepoznatljivih lica, topli neutralni tonovi sa tamnotirkiznim detaljima", "status": "placeholder", "source": null, "license": null, "licenseUrl": null },
+    { "file": "og.jpg", "width": 1200, "height": 630, "shot": "Isti stil kao hero, horizontalni kadar za deljenje na mrežama", "status": "placeholder", "source": null, "license": null, "licenseUrl": null },
+    { "file": "service-pregled.jpg", "width": 1200, "height": 800, "shot": "Stomatološka stolica u svetloj ordinaciji", "status": "placeholder", "source": null, "license": null, "licenseUrl": null },
+    { "file": "service-ispune.jpg", "width": 1200, "height": 800, "shot": "Stomatološki instrumenti na sterilnom poslužavniku, detalj", "status": "placeholder", "source": null, "license": null, "licenseUrl": null },
+    { "file": "service-izbeljivanje.jpg", "width": 1200, "height": 800, "shot": "Uredna ordinacija sa prirodnim svetlom", "status": "placeholder", "source": null, "license": null, "licenseUrl": null },
+    { "file": "service-implantologija.jpg", "width": 1200, "height": 800, "shot": "Model vilice na radnom stolu", "status": "placeholder", "source": null, "license": null, "licenseUrl": null },
+    { "file": "service-decja.jpg", "width": 1200, "height": 800, "shot": "Šarena dečja četkica i čaša na lavabou", "status": "placeholder", "source": null, "license": null, "licenseUrl": null },
+    { "file": "service-protetika.jpg", "width": 1200, "height": 800, "shot": "Zubotehnički alati na stolu, detalj", "status": "placeholder", "source": null, "license": null, "licenseUrl": null },
+    { "file": "about-cekaonica.jpg", "width": 1200, "height": 800, "shot": "Čekaonica sa udobnim foteljama i biljkama", "status": "placeholder", "source": null, "license": null, "licenseUrl": null },
+    { "file": "about-ordinacija.jpg", "width": 1200, "height": 800, "shot": "Radna soba sa stomatološkom stolicom, širi kadar", "status": "placeholder", "source": null, "license": null, "licenseUrl": null },
+    { "file": "about-recepcija.jpg", "width": 1200, "height": 800, "shot": "Recepcija ordinacije, minimalistički enterijer", "status": "placeholder", "source": null, "license": null, "licenseUrl": null }
+  ]
+}

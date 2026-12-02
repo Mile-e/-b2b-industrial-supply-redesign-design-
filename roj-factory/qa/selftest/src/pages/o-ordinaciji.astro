@@ -1,0 +1,10 @@
+---
+import Base from "../layouts/Base.astro";
+import { pages } from "../lib/content";
+const p = pages.about;
+---
+<Base title={p.seo.title} description={p.seo.description}>
+  <h1>{p.title}</h1>
+  {p.sections.map((s) => <section><h2>{s.title}</h2>{s.paragraphs.map((x) => <p>{x}</p>)}</section>)}
+  {p.gallery.map((g) => <img src={g.src} alt={g.alt} width={g.width} height={g.height} loading="lazy" />)}
+</Base>

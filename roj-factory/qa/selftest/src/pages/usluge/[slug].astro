@@ -1,0 +1,11 @@
+---
+import Base from "../../layouts/Base.astro";
+import { services } from "../../lib/content";
+export const getStaticPaths = () => services.map((s) => ({ params: { slug: s.slug }, props: { s } }));
+const { s } = Astro.props;
+const desc = `${s.summary} Saznajte više o usluzi ${s.name}.`.slice(0, 158);
+---
+<Base title={s.name} description={desc.length >= 50 ? desc : `${desc} Zakažite termin online ili telefonom.`}>
+  <h1>{s.name}</h1>{s.body.map((p) => <p>{p}</p>)}
+  {s.image && <img src={s.image.src} alt={s.image.alt} width={s.image.width} height={s.image.height} loading="lazy" />}
+</Base>

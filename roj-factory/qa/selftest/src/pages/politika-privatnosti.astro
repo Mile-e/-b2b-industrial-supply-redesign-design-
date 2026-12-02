@@ -1,0 +1,5 @@
+---
+import Base from "../layouts/Base.astro";
+import { pages } from "../lib/content";
+---
+<Base title={pages.privacy.seo.title} description={pages.privacy.seo.description}><h1>{pages.privacy.title}</h1>{pages.privacy.paragraphs.map((p) => <p>{p}</p>)}</Base>

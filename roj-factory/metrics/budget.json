@@ -1,0 +1,13 @@
+{
+  "_doc": "Tvrda ograničenja eksperimenta. roj-exec i gpu skripte odbijaju rad kada se pređu.",
+  "experimentCapUSD": 25,
+  "stopAtUSD": 20,
+  "maxPodRuntimeHours": 3,
+  "idleShutdownMinutes": 15,
+  "maxAttemptsPerTask": 3,
+  "taskTimeoutMinutes": 30,
+  "allowedGpuTypes": ["NVIDIA L40S"],
+  "allowedCloudTypes": ["SECURE", "COMMUNITY"],
+  "volumeInGb": 0,
+  "networkVolume": false
+}

@@ -1,0 +1,44 @@
+{
+  "currency": "RSD",
+  "note": "Cene su demonstracione i služe samo kao primer prikaza cenovnika. Tačna cena određuje se nakon pregleda.",
+  "categories": [
+    {
+      "name": "Pregledi i prevencija",
+      "items": [
+        { "name": "Kontrolni pregled", "price": 2500 },
+        { "name": "Uklanjanje kamenca i poliranje", "price": 4000 },
+        { "name": "Retroalveolarni snimak", "price": 1000 }
+      ]
+    },
+    {
+      "name": "Konzervativna stomatologija",
+      "items": [
+        { "name": "Kompozitna ispuna – jedna površina", "price": 5500 },
+        { "name": "Kompozitna ispuna – dve površine", "price": 7000 },
+        { "name": "Lečenje kanala korena", "price": 9000, "from": true, "note": "po kanalu" }
+      ]
+    },
+    {
+      "name": "Estetika",
+      "items": [
+        { "name": "Izbeljivanje zuba u ordinaciji", "price": 25000 },
+        { "name": "Konsultacije za estetski plan", "price": 2000 }
+      ]
+    },
+    {
+      "name": "Protetika i implantologija",
+      "items": [
+        { "name": "Metalokeramička krunica", "price": 15000 },
+        { "name": "Bezmetalna keramička krunica", "price": 30000, "from": true },
+        { "name": "Konsultacije za implantat", "price": 3000 }
+      ]
+    },
+    {
+      "name": "Dečja stomatologija",
+      "items": [
+        { "name": "Pregled deteta", "price": 2000 },
+        { "name": "Zalivanje fisura", "price": 2500, "note": "po zubu" }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 ## Faza 0: analiza i plan implementacije
 
 Datum: 2. decembar 2026.
-Status: **samo analiza.** Ništa nije instalirano, nije kreiran nijedan plaćeni resurs i nije dirnut nijedan produkcijski servis.
+Status: **faza 0 završena.** Faza 1 (priprema pilota): vidi [`roj-factory/docs/READINESS_REPORT.md`](roj-factory/docs/READINESS_REPORT.md). Ništa nije instalirano, nije kreiran nijedan plaćeni resurs i nije dirnut nijedan produkcijski servis.
 
 ---
 

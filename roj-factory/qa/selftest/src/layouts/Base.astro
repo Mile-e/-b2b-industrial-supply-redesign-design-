@@ -1,0 +1,54 @@
+---
+// QA SELF-TEST ONLY: minimal, design-free implementation of the content contract.
+// It proves the QA suite is satisfiable. It is NOT a template and NOT part of the experiment.
+import "@fontsource-variable/fraunces";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/inter";
+import { site, pages, pageTitle } from "../lib/content";
+interface Props { title: string; description: string; jsonLd?: object }
+const { title, description, jsonLd } = Astro.props;
+const canonical = new URL(Astro.url.pathname, site.seo.siteUrl).toString();
+const c = site.theme.colors;
+const vars = `--color-primary:${c.primary};--color-text:${c.text};--color-bg:${c.background};--font-heading:'${site.theme.fonts.heading}';--font-body:'${site.theme.fonts.body}'`;
+---
+<html lang={site.lang} style={vars}>
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{pageTitle(title)}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <meta property="og:title" content={pageTitle(title)} />
+  <meta property="og:image" content={new URL(site.seo.ogImage, site.seo.siteUrl).toString()} />
+  {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  <style is:global>
+    body{font-family:var(--font-body);color:var(--color-text);background:var(--color-bg);margin:0}
+    h1,h2{font-family:var(--font-heading)} img{max-width:100%;height:auto}
+    header nav ul{display:flex;gap:1.5rem;flex-wrap:wrap;list-style:none;padding:0}
+    @media (max-width:700px){ header nav{display:none} header nav.open{display:block} }
+    @media (min-width:701px){ [data-menu-toggle]{display:none} }
+    main,header,footer{padding:1rem} a,summary,button{display:inline-block;min-height:24px;min-width:24px;padding:4px 0}
+  </style>
+</head>
+<body>
+  {site.demo && <p data-demo-notice>{pages.demoNotice}</p>}
+  <header>
+    <a href="/">{site.business.name}</a>
+    <button type="button" data-menu-toggle aria-expanded="false" aria-controls="main-nav">Meni</button>
+    <nav id="main-nav" aria-label="Glavna navigacija"><ul>{site.nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}</ul></nav>
+    <a href={`tel:${site.contact.phone}`}>{site.contact.phoneDisplay.replaceAll(" ", "\u00A0")}</a>
+  </header>
+  <main><slot /></main>
+  <footer>
+    <p>{site.contact.address.street}, {site.contact.address.city}</p>
+    <a href={site.legal.privacyPath}>Politika privatnosti</a>
+  </footer>
+  <script>
+    const t = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+    t?.addEventListener("click", () => {
+      const open = t.getAttribute("aria-expanded") !== "true";
+      t.setAttribute("aria-expanded", String(open));
+      document.getElementById("main-nav")?.classList.toggle("open", open);
+    });
+  </script>
+</body>
+</html>

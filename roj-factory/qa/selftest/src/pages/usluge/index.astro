@@ -1,0 +1,8 @@
+---
+import Base from "../../layouts/Base.astro";
+import { pages, services } from "../../lib/content";
+---
+<Base title={pages.services.seo.title} description={pages.services.seo.description}>
+  <h1>{pages.services.title}</h1>
+  {services.map((s) => <article data-service={s.slug}><h2>{s.name}</h2><p>{s.summary}</p><a href={`/usluge/${s.slug}/`}>Više o usluzi</a></article>)}
+</Base>
