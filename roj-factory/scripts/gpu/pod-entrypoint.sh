@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Izvršava se UNUTAR RunPod poda (entrypoint). Nezavisni "dead-man switch":
-# pod BRIŠE SAM SEBE (DELETE /v2/pods/$RUNPOD_POD_ID sa pod-scoped $RUNPOD_API_KEY, prema
-# docs.runpod.io/pods/manage-pods) kada:
+# Izvršava se UNUTAR Runpod poda (entrypoint). Nezavisni "dead-man switch":
+# pod BRIŠE (ili, ako ključ to ne sme, ZAUSTAVLJA) SAM SEBE preko REST API v2 sa pod-scoped
+# $RUNPOD_API_KEY (docs.runpod.io/pods/manage-pods, /pods/templates/environment-variables) kada:
 #   - istekne maksimalno trajanje (ROJ_MAX_SECONDS), ili
 #   - nema obrađenih tokena ROJ_IDLE_SECONDS (lokalni proces/Claude sesija prestali da rade), ili
 #   - vLLM se ugasi/padne.
@@ -13,20 +13,25 @@ START="$(date +%s)"; LAST="$START"; PREV=""
 log() { echo "[roj-watchdog] $(date -u +%FT%TZ) $*"; }
 selfdestruct() {
   log "SELF-DESTRUCT: $1"
-  for _ in 1 2 3 4 5 6 7 8 9 10; do
+  # Runpod docs: pod-scoped ključ "test that it's allowed to stop its own Pod" -> prvo DELETE (terminate),
+  # a ako ga ključ ne sme, STOP (bez volume diska zaustavljen pod se ne naplaćuje: container disk "Not charged").
+  for _ in 1 2 3 4 5; do
     python3 - <<'PY' && exit 0
-import os, sys, urllib.request
-req = urllib.request.Request(os.environ.get("ROJ_RUNPOD_API", "https://api.runpod.io/v2") + "/pods/" + os.environ["RUNPOD_POD_ID"], method="DELETE",
-                             headers={"Authorization": "Bearer " + os.environ["RUNPOD_API_KEY"]})
-try:
-    with urllib.request.urlopen(req, timeout=30) as r:
-        print("[roj-watchdog] delete status", r.status); sys.exit(0 if r.status < 300 else 1)
-except Exception as e:
-    print("[roj-watchdog] delete failed", type(e).__name__, getattr(e, "code", "")); sys.exit(1)
+import os, sys, json, urllib.request
+api = os.environ.get("ROJ_RUNPOD_API", "https://api.runpod.io/v2") + "/pods/" + os.environ["RUNPOD_POD_ID"]
+hdr = {"Authorization": "Bearer " + os.environ["RUNPOD_API_KEY"], "Content-Type": "application/json"}
+for method, url, body, label in (("DELETE", api, None, "delete"), ("POST", api + "/action", b'{"action":"stop"}', "stop")):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, data=body, method=method, headers=hdr), timeout=30) as r:
+            print("[roj-watchdog]", label, "status", r.status, flush=True)
+            if r.status < 300: sys.exit(0)
+    except Exception as e:
+        print("[roj-watchdog]", label, "failed", type(e).__name__, getattr(e, "code", ""), flush=True)
+sys.exit(1)
 PY
-    sleep 30
+    sleep "${ROJ_RETRY_SECONDS:-30}"
   done
-  log "API brisanje nije uspelo 10 puta; gasim vLLM (naplata traje dok se pod ne obriše ručno ili stanje ne padne na 0)"
+  log "API brisanje i zaustavljanje nisu uspeli; gasim vLLM. Naplata traje do ručnog brisanja ili stanja 0 USD."
   kill "$VPID" 2>/dev/null; sleep infinity
 }
 tokens() { python3 -c '

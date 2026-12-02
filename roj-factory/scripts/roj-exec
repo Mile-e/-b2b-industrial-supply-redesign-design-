@@ -44,8 +44,8 @@ if [[ "$EXECUTOR" == opencode ]]; then
   : "${ROJ_LLM_BASE_URL:?ROJ_LLM_BASE_URL nije postavljen (profil modela)}" "${ROJ_LLM_MODEL:?ROJ_LLM_MODEL nije postavljen}"
   : "${ROJ_LLM_KEY_FILE:?ROJ_LLM_KEY_FILE (putanja do fajla sa ključem) nije postavljen}"
   [[ -r "$ROJ_LLM_KEY_FILE" ]] || { echo "ključ nije čitljiv: $ROJ_LLM_KEY_FILE" >&2; exit 2; }
-  : "${ROJ_AGENT_IMAGE:=roj-agent:opencode-2.4.3}"
-  docker image inspect "$ROJ_AGENT_IMAGE" >/dev/null 2>&1 || { echo "Nema image-a $ROJ_AGENT_IMAGE (sandbox/build-agent-image.sh --confirm-install, uz odobrenje)" >&2; exit 2; }
+  OPENCODE_IMAGE="${ROJ_OPENCODE_IMAGE:-roj-agent:opencode-2.4.3}"   # image samo za agenta; deps/check koriste ROJ_AGENT_IMAGE
+  docker image inspect "$OPENCODE_IMAGE" >/dev/null 2>&1 || { echo "Nema image-a $OPENCODE_IMAGE (sandbox/build-agent-image.sh --confirm-install, uz odobrenje)" >&2; exit 2; }
   node "$ROOT/scripts/budget.mjs" check >/dev/null || { echo "budžet dostignut" >&2; exit 3; }
 fi
 
@@ -83,7 +83,9 @@ run_executor() { local prompt_file="$1"
           node "$ROOT/scripts/budget.mjs" check >/dev/null || return 3
           cp "$prompt_file" "$WORK/.roj/prompt.md"; [[ "$(id -u)" == 0 ]] && chown 1000:1000 "$WORK/.roj/prompt.md"
           ROJ_AGENT_EXTRA_ARGS=(-e ROJ_GATEWAY_TOKEN=unused)
-          roj_agent_run "$NETID" "$WORK" sh -c 'opencode run --standalone "$(cat .roj/prompt.md)"' ;;
+          # bez --auto: sve što nije izričito dozvoljeno u opencode.jsonc je zabranjeno
+          ROJ_AGENT_IMAGE="$OPENCODE_IMAGE" roj_agent_run "$NETID" "$WORK" \
+            sh -c 'opencode run --standalone --archived --format json "$(cat .roj/prompt.md)"' ;;
     *) echo "nepoznat izvršilac $EXECUTOR" >&2; return 2 ;;
   esac; }
 
@@ -92,7 +94,14 @@ T0=$SECONDS; attempt=0; failed=0; passed=false; cp "$RUN/prompt.md" "$RUN/prompt
 while (( attempt < ATTEMPTS )); do
   attempt=$((attempt+1)); echo "== pokušaj $attempt/$ATTEMPTS ($EXECUTOR, sandbox)"
   set +e; run_executor "$RUN/prompt-current.md" > "$RUN/attempt-$attempt.log" 2>&1; rc=$?; set -e
-  if (( rc != 0 )); then echo "izvršilac završio sa kodom $rc"; [[ $rc == 3 ]] && { failed=$((failed+1)); break; }; fi
+  if (( rc != 0 )); then
+    echo "izvršilac završio sa kodom $rc -> neuspešan pokušaj"; failed=$((failed+1)); [[ $rc == 3 ]] && break
+    { cat "$RUN/prompt.md"; printf '\n\n## Previous attempt crashed (exit %s). Last output:\n```\n' "$rc"; tail -40 "$RUN/attempt-$attempt.log"; printf '```\n'; } > "$RUN/prompt-current.md"
+    continue
+  fi
+  if [[ -z "$(cd "$WORK" && git -c safe.directory='*' status --porcelain)" ]]; then
+    echo "izvršilac nije napravio nijednu izmenu -> neuspešan pokušaj"; failed=$((failed+1)); continue
+  fi
   if roj_check_run "$WORK" "$CHECK" > "$RUN/check-$attempt.log" 2>&1; then passed=true; echo "provera prošla (bez mreže)"; break; fi
   failed=$((failed+1)); echo "provera NIJE prošla"
   { cat "$RUN/prompt.md"; printf '\n\n## Previous attempt failed the check `%s`. Fix it. Last output:\n```\n' "$CHECK"; tail -60 "$RUN/check-$attempt.log"; printf '```\n'; } > "$RUN/prompt-current.md"

@@ -1,5 +1,7 @@
 # Izveštaj o spremnosti, druga runda (10 dodatnih zahteva)
 
+> **Najnovije stanje: [`FINAL_VERIFICATION_REPORT.md`](FINAL_VERIFICATION_REPORT.md)** (treća runda: L40S, Runpod naplata i gašenje, stvarni OpenCode test, ispravke skripti).
+
 Datum: 2. decembar 2026.
 **GPU nije pokrenut i nijedan plaćeni resurs nije kreiran. OpenCode nije instaliran.** Postojeći produkcijski projekti i serveri nisu dirani.
 

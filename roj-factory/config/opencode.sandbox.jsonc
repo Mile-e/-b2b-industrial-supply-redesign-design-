@@ -14,7 +14,12 @@
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": { "baseURL": "http://gateway:8080/v1", "chunkTimeout": 300000 },
       "models": {
-        "default": { "name": "Executor", "modelID": "executor", "limit": { "context": 49152, "output": 16384 } }
+        "default": {
+          "name": "Executor", "modelID": "executor",
+          "capabilities": { "tools": true, "freeform": [], "input": ["text"], "output": ["text"] },
+          "compatibility": { "reasoningField": "reasoning" },
+          "limit": { "context": 49152, "output": 16384 }
+        }
       }
     }
   },

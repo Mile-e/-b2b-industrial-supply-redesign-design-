@@ -47,31 +47,36 @@ body() { # $1 = vLLM ključ (ili placeholder za plan)
   jq -n --arg name "roj-nanbeige-$(date +%s)" --arg image "$IMAGE" --arg gpu "$GPU" --arg cloud "$CLOUD" \
     --arg model "$MODEL" --arg key "$1" --arg vargs "$(vllm_args)" --arg script "$script" \
     --arg max "$(( $(jq .maxPodRuntimeHours "$BUDGET") * 3600 ))" --arg idle "$(( $(jq .idleShutdownMinutes "$BUDGET") * 60 ))" '{
-    name: $name, image: $image, gpu: { id: $gpu, count: 1 }, cloud: $cloud, disk: 80, ports: ["8000/http"],
+    name: $name, image: $image,
+    # vLLM v0.32.0 image je CUDA 13.0 (NVIDIA_REQUIRE_CUDA) -> host mora prijaviti CUDA >= 13.0
+    gpu: { id: $gpu, count: 1, minCudaVersion: "13.0", minRamPerGpu: 48 },
+    cloud: $cloud, disk: 80, ports: ["8000/http"],
     entrypoint: ["bash", "-c"], cmd: [$script],
     env: { VLLM_API_KEY: $key, ROJ_MODEL: $model, ROJ_SERVED_NAME: "nanbeige4.3-33b", ROJ_VLLM_ARGS: $vargs,
            ROJ_MAX_SECONDS: $max, ROJ_IDLE_SECONDS: $idle, ROJ_BOOT_GRACE_SECONDS: "2700" } }'; }
 
 case "${1:-}" in
   plan)
-    echo "Pod koji bi bio kreiran (bez mounts = bez trajnog diska; entrypoint = pod-entrypoint.sh):"
-    body "<nasumičan ključ po podu>" | jq '.cmd = ["<scripts/gpu/pod-entrypoint.sh, \(.cmd[0]|length) bajtova>"]' ;;
+    echo "Pod koji bi bio kreiran (bez mounts = bez trajnog diska; entrypoint = pod-entrypoint.sh):" >&2
+    if [[ " $* " == *" --raw "* ]]; then body "plan-placeholder-key"   # za validaciju šemom
+    else body "<nasumičan ključ po podu>" | jq '.cmd = ["<scripts/gpu/pod-entrypoint.sh, \(.cmd[0]|length) bajtova>"]'; fi ;;
   prices)
     need_key; call "$API/catalog/gpus?include=AVAILABILITY&product=POD" \
-      | jq -r '(.data // .)[] | select(.id|test("A100|H100|L40S|6000 Ada")) | "\(.id)\t\(.memoryInGb // .vram // "?") GB\tsecure \(.price.secure // "-")\tcommunity \(.price.community // "-")"' ;;
-  balance) need_key; call "$API/billing/balance" | jq '{balanceAmount, billingMode: (.billingMode // .mode // null)}' ;;
+      | jq -r '.gpus[] | select(.id|test("A100|L40S")) | "\(.id)\t\(.memory) GB\tsecure \(.price.secure // "-") USD/h\tcommunity \(.price.community // "-") USD/h\tdostupnost \(.availability // "?")\tCUDA \((.cudaVersions // []) | join(","))"' ;;
+  balance) need_key; call "$API/billing/balance" | jq '{balanceAmount, billingMode}' ;;
   up)
     [[ " $* " == *" --confirm "* ]] || { echo "Odbijeno: 'up' zahteva --confirm (naplativo). Prvo: runpod.sh plan" >&2; exit 2; }
     need_key
     [[ -f "$STATE" ]] && jq -e '.podId' "$STATE" >/dev/null && { echo "Pod već postoji (runpod.sh status)" >&2; exit 2; }
     jq -e --arg g "$GPU" '.allowedGpuTypes | index($g)' "$BUDGET" >/dev/null || { echo "GPU '$GPU' nije dozvoljen u metrics/budget.json" >&2; exit 2; }
     node "$ROOT/scripts/budget.mjs" check
-    bal="$(call "$API/billing/balance" | jq -r .balanceAmount)"
-    node -e "process.exit(Number('$bal') >= 5 ? 0 : 1)" || { echo "Stanje računa $bal USD je premalo" >&2; exit 2; }
+    balj="$(call "$API/billing/balance")"; bal="$(jq -r .balanceAmount <<<"$balj")"; mode="$(jq -r .billingMode <<<"$balj")"
+    [[ "$mode" == PREPAID ]] || { echo "Nalog nije PREPAID ($mode): limit stanja ne bi zaustavio pod. Odbijeno." >&2; exit 2; }
+    node -e "process.exit(Number('$bal') >= $(jq .minBalanceUSD "$BUDGET") ? 0 : 1)" || { echo "Stanje računa $bal USD je premalo" >&2; exit 2; }
     mkdir -p "$CFG/pods"; chmod 700 "$CFG" "$CFG/pods"
     vkey="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
     resp="$(body "$vkey" | call -X POST "$API/pods" -d @-)"
-    id="$(jq -r '.id' <<<"$resp")"; price="$(jq -r '.cost // empty' <<<"$resp")"
+    id="$(jq -r '.id' <<<"$resp")"; price="$(jq -r '.cost // empty' <<<"$resp")"   # cost = satna cena (USD/h)
     umask 077; printf '%s' "$vkey" > "$CFG/pods/$id.vllm.key"; unset vkey
     jq -n --arg id "$id" --arg at "$(date -u +%FT%TZ)" --arg gpu "$GPU" --argjson p "${price:-0}" \
       '{podId:$id, gpu:$gpu, startedAt:$at, usdPerHour:$p, endpoint:("https://"+$id+"-8000.proxy.runpod.net/v1")}' > "$STATE"
@@ -80,7 +85,7 @@ case "${1:-}" in
     echo "Pod se sam briše posle $(jq .idleShutdownMinutes "$BUDGET") min neaktivnosti ili $(jq .maxPodRuntimeHours "$BUDGET") h." ;;
   status)
     node "$ROOT/scripts/budget.mjs" status
-    if [[ -f "$STATE" ]]; then jq . "$STATE"; need_key; call "$API/pods/$(jq -r .podId "$STATE")" | jq '{id, status, cost, createdAt}' || echo "(pod više ne postoji – verovatno se sam obrisao; pokrenite: runpod.sh down)"
+    if [[ -f "$STATE" ]]; then jq . "$STATE"; need_key; call "$API/pods/$(jq -r .podId "$STATE")" | jq '{id, status, costPerHourUSD: .cost, cudaVersion, createdAt, startedAt}' || echo "(pod više ne postoji – verovatno se sam obrisao; pokrenite: runpod.sh down)"
     else echo "Nema aktivnog poda."; fi ;;
   down)
     need_key; [[ -f "$STATE" ]] || { echo "Nema aktivnog poda u $STATE. Provera naloga: runpod.sh audit"; exit 0; }
@@ -92,9 +97,10 @@ case "${1:-}" in
     rm -f "$STATE" "$CFG/pods/$id.vllm.key"; echo "Pod $id obrisan. Trajanje ~${hours} h, ~${cost} USD." ;;
   audit)
     need_key
-    echo "Podovi:"; call "$API/pods" | jq -r '(.data // .)[] | "\(.id)  \(.name)  \(.status)  \(.cost) USD/h"'
-    echo "Network volume-i:"; call "$API/network-volumes" | jq -r '(.data // .)[] | "\(.id)  \(.name)  \(.size) GB"'
-    echo "Stanje:"; call "$API/billing/balance" | jq -c .
+    echo "Podovi:"; call "$API/pods" | jq -r '.pods[] | "\(.id)  \(.name)  \(.status)  \(.cost) USD/h"'
+    echo "Network volume-i:"; call "$API/network-volumes" | jq -r '.networkVolumes[] | "\(.id)  \(.name)  \(.size // .sizeGb // "?") GB"'
+    echo "Stanje:"; call "$API/billing/balance" | jq -c '{balanceAmount, billingMode}'
+    echo "(liste su prve strane; ako pagination pokazuje još stranica, proveriti u konzoli)"
     echo "Posle eksperimenta liste moraju biti prazne." ;;
   *) sed -n '2,16p' "$0"; exit 2 ;;
 esac

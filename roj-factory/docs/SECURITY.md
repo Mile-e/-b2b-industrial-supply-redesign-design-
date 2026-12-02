@@ -32,6 +32,10 @@ Test pokreće pravu infrastrukturu (interna mreža, gateway, lažni model) i „
 
 **Negativna kontrola:** isti test pokrenut **bez** sandbox-a, direktno na domaćinu, beleži 24 izlaza (čitanje `~/.claude`, `/home/user`, `/etc/shadow`, Docker socket, root prava, procesi domaćina, internet). Test dakle stvarno razlikuje izolovano od neizolovanog okruženja. Raniji pristup, koji se oslanjao samo na prazno okruženje (`env -i`), **nije bio dovoljan**.
 
+### Stvarni OpenCode u sandbox-u: `sandbox/test/opencode/run-real-opencode-test.sh` (11/11)
+
+OpenCode 2.4.3 (`opencode run --standalone`, **bez `--auto`**) sa skriptovanim modelom: tool calling preko gateway-a radi; upis u `src/` je dozvoljen; `curl`, izmena `package.json`, čitanje `/etc/passwd` i `npm install` su odbijeni (`Permission denied: shell / edit / external_directory`); patch sadrži samo dozvoljeni fajl.
+
 ### Dodatni slojevi
 - **Dozvole OpenCode V2** (`config/opencode.sandbox.jsonc`, validirano prema zvaničnoj šemi `opencode.ai/config.json`): prvo pravilo zabranjuje sve. Zatim se dozvoljavaju samo čitanje, pretraga, izmena `src/*` i `public/*` i nekoliko komandi (`npm run build`, `ls`, `cat`, `grep` ...). `external_directory` je zabranjen.
 - **Čuvar putanja** u `roj-exec`: izmena van dozvoljenog opsega ili zabranjenog fajla (`package*.json`, `astro.config.mjs`, `content/*`, šema) odbija ceo patch.
@@ -56,11 +60,12 @@ Test pokreće pravu infrastrukturu (interna mreža, gateway, lažni model) i „
 
 | Sloj | Zavisi od | Šta radi |
 |---|---|---|
-| 1. **Čuvar unutar poda** (`scripts/gpu/pod-entrypoint.sh`, entrypoint poda) | ničega van poda | Pod **briše sam sebe** (`DELETE /v2/pods/$RUNPOD_POD_ID` sa automatski ubačenim pod-scoped `$RUNPOD_API_KEY`, prema docs.runpod.io/pods/manage-pods) posle 15 min bez obrađenih tokena, posle 3 h ili ako vLLM padne. Ako lokalni proces ili Claude sesija prestanu da rade, zahtevi prestaju, pa se pod sam gasi posle 15 min |
+| 1. **Čuvar unutar poda** (`scripts/gpu/pod-entrypoint.sh`, entrypoint poda) | ničega van poda | Pod **briše sam sebe** (`DELETE /v2/pods/$RUNPOD_POD_ID` sa automatski ubačenim pod-scoped `$RUNPOD_API_KEY`) posle 15 min bez obrađenih tokena, posle 3 h ili ako vLLM padne. Runpod dokumentacija napominje da pravo ovog ključa treba proveriti, pa čuvar, ako brisanje ne uspe, **zaustavlja** pod (`POST …/action {"action":"stop"}`). Bez diska zaustavljen pod se ne naplaćuje. Ako lokalni proces ili Claude sesija prestanu da rade, pod se sam gasi posle 15 min |
 | 2. Lokalni čuvar (`watchdog.sh`, opcioni) i `runpod.sh down` | kontrolne mašine | brže gašenje i zapis troška |
 | 3. **Prepaid kredit bez automatske dopune** | Runpod naplate | prema docs.runpod.io/pods/pricing, podovi bez network volume-a se **terminiraju** kada stanje padne na 0 USD |
 
-**Dokaz za sloj 1:** `bash scripts/gpu/test-pod-watchdog.sh` (lažni vLLM i lažni Runpod API) potvrđuje samobrisanje u 4 scenarija: neaktivan od starta, rad pa neaktivnost (ne briše dok radi), maksimalno trajanje i pad vLLM-a. Pri samobrisanju šalje se `DELETE` sa ispravnim ključem.
+**Dokaz za sloj 1:** `bash scripts/gpu/test-pod-watchdog.sh` (lažni vLLM i lažni Runpod API), **5/5**: neaktivan od starta, rad pa neaktivnost (ne briše dok radi), maksimalno trajanje, pad vLLM-a, i brisanje zabranjeno → zaustavljanje.
+**Najgori slučaj:** ako na pravom Runpod-u otkažu svi slojevi, trošak je ograničen prepaid stanjem (25 USD), uz uslov da je automatska dopuna isključena. API ne prikazuje to podešavanje, pa se proverava ručno u konzoli.
 **Potvrda na stvarnom Runpod-u** (faza 1c): probni pod se ne gasi lokalno, već se čeka da se sam obriše, pa se rezultat proverava sa `runpod.sh audit`.
 
 Pod nema trajni disk (bez `mounts`), pa posle brisanja ništa ne ostaje da se naplaćuje.

@@ -49,6 +49,7 @@ bash scripts/qa.sh sites/dental-demo-a --quick      # bez Lighthouse-a i zamene 
 scripts/roj-exec specs/dental-demo/tasks/B-001.md --site sites/dental-demo-b
 npm run metrics -- report                           # uporedna tabela A/B
 npm run budget                                      # potrošnja GPU budžeta
+bash scripts/verify-all.sh                          # SVE provere spremnosti odjednom (bez GPU-a, bez troškova)
 bash sandbox/isolation-test.sh                      # stvarni test izolacije agenta (32 provere)
 bash sandbox/test/model-swap-test.sh                # dokaz zamenljivosti modela
 bash scripts/gpu/test-pod-watchdog.sh               # dokaz nezavisnog gašenja GPU-a

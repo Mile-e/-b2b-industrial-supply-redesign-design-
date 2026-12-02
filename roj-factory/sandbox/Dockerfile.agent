@@ -1,6 +1,10 @@
-# Image izvršnog agenta. Gradi se SAMO uz odobrenje (instalira OpenCode):
+# syntax=docker/dockerfile:1
+# Image izvršnog agenta (OpenCode V2, fiksna verzija). Gradi se SAMO uz odobrenje:
 #   bash sandbox/build-agent-image.sh --confirm-install
+# Opcioni CA (korporativni TLS proxy) se prosleđuje kao BuildKit tajna i NE ostaje u image-u.
 FROM node:22-bookworm-slim
 ARG OPENCODE_VERSION=2.4.3
-RUN npm install -g "@opencode/cli@${OPENCODE_VERSION}" && npm cache clean --force
-# Bez shell-a za root pri radu: kontejner se uvek pokreće sa --user, read-only, bez capabilities.
+RUN --mount=type=secret,id=ca,required=false \
+    if [ -s /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; \
+    npm install -g "@opencode/cli@${OPENCODE_VERSION}" && npm cache clean --force
+# Pri radu: uvek --user (ne-root), --read-only, cap-drop ALL, bez interneta (sandbox/lib.sh).

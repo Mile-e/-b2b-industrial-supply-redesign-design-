@@ -1,5 +1,7 @@
 # Nanbeige4.3-33B: API ili Runpod GPU (provereno prema zvaničnim izvorima)
 
+> Dopune iz treće runde (Marlin na sm89, FlashInfer za FP8 KV, CUDA 13 image, poklapanje chat šablona i parsera, naplata po sekundi, rezerva DELETE→STOP): [`FINAL_VERIFICATION_REPORT.md`](FINAL_VERIFICATION_REPORT.md).
+
 Stanje: 2. decembar 2026. Izvori su na dnu. Sve što piše „provereno“ dolazi iz same zvanične dokumentacije, model card-a ili izvornog koda, ne iz članaka.
 
 ## 1. Gotov API
