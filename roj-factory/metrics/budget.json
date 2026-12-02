@@ -6,8 +6,15 @@
   "idleShutdownMinutes": 15,
   "maxAttemptsPerTask": 3,
   "taskTimeoutMinutes": 30,
-  "allowedGpuTypes": ["NVIDIA L40S"],
-  "allowedCloudTypes": ["SECURE", "COMMUNITY"],
-  "volumeInGb": 0,
-  "networkVolume": false
+  "allowedGpuTypes": [
+    "NVIDIA A100 80GB PCIe",
+    "NVIDIA A100-SXM4-80GB",
+    "NVIDIA L40S"
+  ],
+  "allowedCloudTypes": [
+    "SECURE"
+  ],
+  "networkVolume": false,
+  "persistentStorage": false,
+  "minBalanceUSD": 5
 }

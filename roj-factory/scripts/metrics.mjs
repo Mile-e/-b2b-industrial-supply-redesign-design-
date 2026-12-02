@@ -85,7 +85,7 @@ switch (cmd) {
   case "human": log({ kind: "human", version: need("version"), minutes: Number(need("minutes")), note: args.note }); break;
   case "takeover": log({ kind: "takeover", version: need("version"), task: need("task"), note: args.note }); break;
   case "fix": log({ kind: "fix", version: need("version"), count: Number(args.count ?? 1), note: args.note }); break;
-  case "visual": log({ kind: "visual", label: need("label"), reviewer: need("reviewer"), scores: JSON.parse(need("scores")) }); break;
+  case "visual": log({ kind: "visual", label: need("label"), reviewer: need("reviewer"), scores: JSON.parse(need("scores")), note: args.note }); break;
   case "qa": log({ kind: "qa", version: need("version"), gates: JSON.parse(readFileSync(need("summary"), "utf8")).gates }); break;
   case "claude": {
     const v = need("version");

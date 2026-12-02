@@ -27,7 +27,7 @@ Isto za verziju B (`dental-studio-demo-b`, grana `pilot/b`, root `sites/dental-d
 
 ## Pre produkcijske objave za klijenta
 
-- [ ] `scripts/qa.sh sites/<sajt>` → „SVE KAPIJE PROŠLE“
+- [ ] `ROJ_RELEASE=1 bash scripts/qa.sh sites/<sajt>` → „SVE KAPIJE PROŠLE“ (u release režimu pada ako ijedna fotografija nema licencu)
 - [ ] `content/site.json`: `demo: false`, tačan `seo.siteUrl` (domen klijenta), stvarni kontakt podaci koje je klijent odobrio
 - [ ] sve fotografije u manifestu sa `status: "final"` i upisanom licencom ili dozvolom klijenta
 - [ ] politika privatnosti prilagođena klijentu (rukovalac podacima, svrha, rok)
@@ -35,6 +35,6 @@ Isto za verziju B (`dental-studio-demo-b`, grana `pilot/b`, root `sites/dental-d
 - [ ] uklonjen `noindex` iz build komande
 - [ ] posle objave: `curl -sI https://<domen>/ | grep -iE "content-security|strict-transport|x-content-type"`
 
-## Zašto ne Hetzner
+## Zašto ne postojeći VPS
 
-Postojeći Hetzner VPS ostaje za n8n, PostgreSQL i automatizacije. Cloudflare Pages daje besplatan CDN, HTTPS, preview objave i nula opterećenja VPS-a.
+Postojeći VPS naručioca ostaje za automatizacije i baze podataka. Cloudflare Pages daje besplatan CDN, HTTPS, preview objave i nula opterećenja VPS-a.

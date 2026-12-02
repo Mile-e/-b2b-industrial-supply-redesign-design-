@@ -75,7 +75,19 @@ for (const f of htmlFiles) {
   if (/lorem ipsum|TODO|FIXME|undefined<|>null</i.test(html)) fail(`${page}: ostaci (lorem/TODO/undefined/null)`);
 }
 
-// 4. Secrets in source and output
+// 4. Licence fotografija (content/assets.json). Za objavu (ROJ_RELEASE=1) sve slike moraju biti "final" sa licencom.
+const manifestPath = join(siteDir, "content/assets.json");
+if (existsSync(manifestPath)) {
+  const m = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const listed = new Set(m.images.map((i) => i.file));
+  const pubImages = existsSync(join(siteDir, "public/images")) ? readdirSync(join(siteDir, "public/images")) : [];
+  for (const f of pubImages) if (!listed.has(f)) fail(`slika public/images/${f} nije u manifestu licenci`);
+  const notFinal = m.images.filter((i) => i.status !== "final" || !i.license || (!i.source && !i.author));
+  info.images = { total: m.images.length, final: m.images.length - notFinal.length };
+  if (notFinal.length) (process.env.ROJ_RELEASE === "1" ? fail : warn)(`${notFinal.length} slika nema status "final" sa licencom (npr. ${notFinal[0].file})`);
+} else warn("nema content/assets.json (manifest licenci fotografija)");
+
+// 5. Secrets in source and output
 const secretRe = /(sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[abp]-[A-Za-z0-9-]{10,})/;
 const srcFiles = existsSync(join(siteDir, "src")) ? walk(join(siteDir, "src")) : [];
 for (const f of [...srcFiles, ...files.filter((f) => /\.(html|js|css|txt|json)$/.test(f))])

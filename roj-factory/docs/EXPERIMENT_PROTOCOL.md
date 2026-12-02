@@ -14,6 +14,8 @@ Da li Nanbeige4.3-33B, kao izvršni programer pod rukovodstvom Claude Code-a, da
 | Testovi | isti `scripts/qa.sh`; QA kod se ne menja tokom eksperimenta (izuzetak: dokazana greška u testu, ispravka važi za obe verzije i beleži se) |
 | Claude | isti model i podešavanja (Claude Code, isti nivo effort-a) |
 | Vremenski okvir | najviše 8 h rada po verziji; ko ne završi, prijavljuje se stanje u tom trenutku |
+| Dizajn | isti, unapred odobren `DESIGN_BRIEF.md` i prototipovi; ocenjuje se i vernost briefu |
+| Izvršno okruženje (B) | izvršni agent isključivo u Docker sandbox-u (`docs/SECURITY.md`); model se bira profilom (`docs/EXECUTORS.md`) |
 | Izolacija | svaka verzija u **posebnoj Claude Code sesiji**, na sopstvenoj grani (`pilot/a`, `pilot/b`) od istog commit-a; sesija ne čita direktorijum druge verzije |
 
 **Redosled: prvo B, pa A.** B je neizvesnija i košta novac. Ako probni test (faza 1c) ili prvi zadaci pokažu da Nanbeige ne radi, staje se ranije i štedi se budžet. Prednost znanja koju A dobija time što ide druga ublažava se tako što A radi u novoj sesiji, bez pristupa grani `pilot/b`.
@@ -55,9 +57,10 @@ Ako neki uslov nije ispunjen, Nanbeige se ne koristi za ovaj tip posla. Platform
 
 ## Tok rada
 
-1. `git tag pilot-spec-v1` na zamrznutoj specifikaciji, QA i starteru.
-2. Fotografije: zamena privremenih slika licenciranim ili AI generisanim (manifest ažuriran) pre oba pokretanja.
-3. **B:** nova sesija → `metrics start --version B` → faza 1c (probni test GPU-a, ako nije urađen) → zadaci → `qa.sh` → `metrics end` → `metrics claude` → GPU `down` → `runpod.sh audit`.
-4. **A:** nova sesija → `metrics start --version A` → izrada → `qa.sh` → `metrics end` → `metrics claude`.
-5. Preview objava obe verzije na Cloudflare Pages (`noindex`).
-6. Slepo ocenjivanje → otvaranje ključa → `metrics report` → izveštaj `docs/PILOT_RESULTS.md`.
+1. **Dizajn:** Claude izrađuje `DESIGN_BRIEF.md` i prototipove početne i kontakt strane (390 i 1440 px). Naručilac ih odobrava (ACCEPTANCE.md, „Dizajn pre izrade“). Vreme i tokeni za ovaj korak beleže se posebno (`--version D`) i ne pripisuju se ni A ni B.
+2. **Fotografije:** zamena privremenih slika profesionalnim fotografijama sa licencom (`assets/manifest.json`) pre oba pokretanja.
+3. `git tag pilot-spec-v1` na zamrznutom briefu, specifikaciji, fotografijama, QA i starteru.
+4. **B:** nova sesija → `metrics start --version B` → faza 1c (probni test GPU-a, ako nije urađen) → zadaci → `qa.sh` → `metrics end` → `metrics claude` → GPU `down` → `runpod.sh audit`.
+5. **A:** nova sesija → `metrics start --version A` → izrada → `qa.sh` → `metrics end` → `metrics claude`.
+6. Preview objava obe verzije na Cloudflare Pages (`noindex`).
+7. Slepo ocenjivanje → otvaranje ključa → `metrics report` → izveštaj `docs/PILOT_RESULTS.md`.

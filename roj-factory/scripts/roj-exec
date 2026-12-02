@@ -1,102 +1,128 @@
 #!/usr/bin/env bash
-# roj-exec – izvršava JEDAN zadatak spoljnim izvršnim agentom u izolovanoj kopiji sajta.
+# roj-exec – izvršava JEDAN zadatak spoljnim AI agentom u izolovanom Docker sandbox-u.
 #
 #   scripts/roj-exec <zadatak.md> --site sites/dental-demo-b [--executor opencode|stub]
-#                    [--attempts N] [--timeout MIN]
+#                    [--profile config/models/<ime>.env] [--attempts N] [--timeout MIN]
 #
-# Format zadatka (front matter između --- linija):
+# Format zadatka (front matter):
 #   id: B-003
-#   allow: src/components/* src/pages/* src/styles/* public/*    (dozvoljene putanje)
-#   check: npm run build                                          (kriterijum prolaza)
+#   allow: src/components/* src/pages/* src/styles/* public/*      (dozvoljene putanje u patch-u)
+#   check: npm run build                                           (kriterijum prolaza)
 #
-# Bezbednost: kopija bez git remote-a i kredencijala, čisto okruženje (env -i), privremeni
-# HOME, OpenCode dozvole (bez mreže i instalacija), čuvar putanja, ograničen broj pokušaja,
-# vremensko ograničenje, budžetska provera. Patch se NIKAD ne primenjuje automatski:
-# Claude ga pregleda i primenjuje (git apply).
+# Izolacija (vidi docs/SECURITY.md, test: sandbox/isolation-test.sh):
+#   - agent radi u kontejneru: read-only root, bez capabilities, ne-root, limit procesa/RAM/CPU,
+#     vidi samo kopiju sajta (/work); interna mreža bez interneta; jedini izlaz je LLM gateway
+#   - API ključ zna samo gateway (fajl ROJ_LLM_KEY_FILE, montiran read-only); nikad u env-u agenta,
+#     promptu, logu ili repozitorijumu
+#   - provera (build) radi u kontejneru bez ikakve mreže
+#   - čuvar putanja odbija patch van dozvoljenog opsega; patch se NIKAD ne primenjuje automatski
+#
+# Model (zamenljiv, bez izmene koda): profil config/models/<ime>.env postavlja
+#   ROJ_LLM_BASE_URL (OpenAI-kompatibilni /v1), ROJ_LLM_MODEL i opciono ROJ_LLM_EXTRA_BODY.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/sandbox/lib.sh"
 TASK="${1:?zadatak.md}"; shift
-SITE=""; EXECUTOR="${ROJ_EXECUTOR:-opencode}"
+SITE=""; EXECUTOR="${ROJ_EXECUTOR:-opencode}"; PROFILE="${ROJ_MODEL_PROFILE:-}"
 ATTEMPTS="$(jq .maxAttemptsPerTask "$ROOT/metrics/budget.json")"
 TIMEOUT_MIN="$(jq .taskTimeoutMinutes "$ROOT/metrics/budget.json")"
 while [[ $# -gt 0 ]]; do case "$1" in
-  --site) SITE="$2"; shift 2;; --executor) EXECUTOR="$2"; shift 2;;
+  --site) SITE="$2"; shift 2;; --executor) EXECUTOR="$2"; shift 2;; --profile) PROFILE="$2"; shift 2;;
   --attempts) ATTEMPTS="$2"; shift 2;; --timeout) TIMEOUT_MIN="$2"; shift 2;;
   *) echo "nepoznat argument $1" >&2; exit 2;; esac; done
 [[ -n "$SITE" && -d "$SITE" ]] || { echo "--site je obavezan" >&2; exit 2; }
 SITE="$(cd "$SITE" && pwd)"
+command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "Docker nije dostupan – izvršavanje bez sandbox-a nije dozvoljeno." >&2; exit 2; }
 
 fm() { awk -v k="$1" 'NR==1&&$0=="---"{f=1;next} f&&$0=="---"{exit} f&&index($0,k": ")==1{sub(k": ","");print}' "$TASK"; }
 ID="$(fm id)"; ALLOW="$(fm allow)"; CHECK="$(fm check)"; CHECK="${CHECK:-npm run build}"
-[[ -n "$ID" && -n "$ALLOW" ]] || { echo "zadatak mora imati 'id' i 'allow' u front matter-u" >&2; exit 2; }
-FORBIDDEN="package.json package-lock.json astro.config.mjs content/* src/config/schema.ts src/lib/content.ts AGENTS.md opencode.json .git/*"
+[[ -n "$ID" && -n "$ALLOW" ]] || { echo "zadatak mora imati 'id' i 'allow'" >&2; exit 2; }
+FORBIDDEN="package.json package-lock.json astro.config.mjs content/* src/config/schema.ts src/lib/content.ts AGENTS.md opencode.jsonc .roj/* .git/*"
+
+if [[ "$EXECUTOR" == opencode ]]; then
+  [[ -n "$PROFILE" ]] && { set -a; source "$PROFILE"; set +a; }
+  : "${ROJ_LLM_BASE_URL:?ROJ_LLM_BASE_URL nije postavljen (profil modela)}" "${ROJ_LLM_MODEL:?ROJ_LLM_MODEL nije postavljen}"
+  : "${ROJ_LLM_KEY_FILE:?ROJ_LLM_KEY_FILE (putanja do fajla sa ključem) nije postavljen}"
+  [[ -r "$ROJ_LLM_KEY_FILE" ]] || { echo "ključ nije čitljiv: $ROJ_LLM_KEY_FILE" >&2; exit 2; }
+  : "${ROJ_AGENT_IMAGE:=roj-agent:opencode-2.4.3}"
+  docker image inspect "$ROJ_AGENT_IMAGE" >/dev/null 2>&1 || { echo "Nema image-a $ROJ_AGENT_IMAGE (sandbox/build-agent-image.sh --confirm-install, uz odobrenje)" >&2; exit 2; }
+  node "$ROOT/scripts/budget.mjs" check >/dev/null || { echo "budžet dostignut" >&2; exit 3; }
+fi
 
 RUN_ID="$ID-$(date -u +%Y%m%dT%H%M%SZ)"; RUN="$ROOT/runs/exec/$RUN_ID"; mkdir -p "$RUN"
-SANDBOX="$(mktemp -d)"; WORK="$SANDBOX/work"; mkdir -p "$WORK" "$SANDBOX/home"
-cleanup() { rm -rf "$SANDBOX"; }; trap cleanup EXIT
+NETID="rx$$"; SANDBOX="$(mktemp -d)"; WORK="$SANDBOX/work"; LOGS="$SANDBOX/logs"; mkdir -p "$WORK" "$LOGS"
+cleanup() { roj_cleanup "$NETID"; docker run --rm -v "$SANDBOX:/s" "$ROJ_GATEWAY_IMAGE" rm -rf /s/work /s/logs >/dev/null 2>&1 || true; rm -rf "$SANDBOX"; }
+trap cleanup EXIT
 
-# 1. izolovana kopija
-tar -C "$SITE" --exclude=./dist --exclude=./.astro --exclude=./.git -cf - . | tar -C "$WORK" -xf -
+# 1. Kopija sajta (bez node_modules/dist) + pravila + baseline commit (na domaćinu, van sandbox-a)
+tar -C "$SITE" --exclude=./node_modules --exclude=./dist --exclude=./.astro --exclude=./.git -cf - . | tar -C "$WORK" -xf -
 cp "$ROOT/config/AGENTS.sandbox.md" "$WORK/AGENTS.md"
-cp "$ROOT/config/opencode.sandbox.json" "$WORK/opencode.json"
+cp "$ROOT/config/opencode.sandbox.jsonc" "$WORK/opencode.jsonc"
+mkdir -p "$WORK/.roj"; sed -n '/^---$/,/^---$/!p' "$TASK" > "$RUN/prompt.md"
+grep -q '^node_modules' "$WORK/.gitignore" 2>/dev/null || printf 'node_modules/\ndist/\n.astro/\n' >> "$WORK/.gitignore"
+printf '.roj/\n' >> "$WORK/.gitignore"   # prompt i radni fajlovi alata nisu deo patch-a
 ( cd "$WORK" && git init -q && git -c user.name=roj -c user.email=roj@localhost add -A >/dev/null \
   && git -c user.name=roj -c user.email=roj@localhost commit -qm baseline )
+[[ "$(id -u)" == 0 ]] && chown -R 1000:1000 "$WORK" "$LOGS"
 
-# 2. prompt = pravila + zadatak
-{ sed -n '/^---$/,/^---$/!p' "$TASK"; } > "$RUN/prompt.md"
+# 2. Zavisnosti iz zaključanog package-lock-a (kontejner sa pristupom samo npm registru, bez agenta)
+echo "== npm ci (sandbox)"; roj_deps_run "$WORK" > "$RUN/deps.log" 2>&1 || { echo "npm ci nije uspeo (vidi $RUN/deps.log)" >&2; exit 1; }
 
-vllm_tokens() { [[ "$EXECUTOR" == opencode && -n "${ROJ_LLM_BASE_URL:-}" ]] || { echo 0; return; }
-  curl -fsS --max-time 10 "${ROJ_LLM_BASE_URL%/v1}/metrics" 2>/dev/null | awk -v m="$1" '$1==m{s+=$2} END{print int(s)}'; }
-P0="$(vllm_tokens vllm:prompt_tokens_total)"; G0="$(vllm_tokens vllm:generation_tokens_total)"
+# 3. Mreža i gateway (samo za stvarni model)
+roj_net_up "$NETID"
+if [[ "$EXECUTOR" == opencode ]]; then
+  UPSTREAM_BASE_URL="$ROJ_LLM_BASE_URL" UPSTREAM_MODEL="$ROJ_LLM_MODEL" UPSTREAM_EXTRA_BODY="${ROJ_LLM_EXTRA_BODY:-}" \
+  MAX_TOKENS_PER_RUN="${ROJ_MAX_TOKENS_PER_TASK:-3000000}" roj_gateway_up "$NETID" "$ROJ_LLM_KEY_FILE" "$LOGS"
+fi
 
-run_executor() { local prompt="$1"
+run_executor() { local prompt_file="$1"
   case "$EXECUTOR" in
-    stub) ( cd "$WORK" && env -i PATH="$PATH" HOME="$SANDBOX/home" STUB_MODE="${STUB_MODE:-good}" \
-            timeout "${TIMEOUT_MIN}m" bash "$ROOT/scripts/executors/stub.sh" ) ;;
+    stub) ROJ_AGENT_EXTRA_ARGS=(-e STUB_MODE="${STUB_MODE:-good}" -v "$ROOT/scripts/executors/stub.sh:/opt/stub.sh:ro")
+          roj_agent_run "$NETID" "$WORK" bash /opt/stub.sh ;;
     opencode)
-      command -v opencode >/dev/null || { echo "opencode nije instaliran (zahteva odobrenje)" >&2; return 127; }
-      node "$ROOT/scripts/budget.mjs" check >/dev/null || return 3
-      : "${ROJ_LLM_BASE_URL:?}" "${ROJ_LLM_API_KEY:?}"
-      ( cd "$WORK" && env -i PATH="$PATH" HOME="$SANDBOX/home" TERM=dumb \
-          ROJ_LLM_BASE_URL="$ROJ_LLM_BASE_URL" ROJ_LLM_API_KEY="$ROJ_LLM_API_KEY" \
-          timeout "${TIMEOUT_MIN}m" opencode run --model nanbeige/nanbeige4.3-33b "$prompt" ) ;;
+          node "$ROOT/scripts/budget.mjs" check >/dev/null || return 3
+          cp "$prompt_file" "$WORK/.roj/prompt.md"; [[ "$(id -u)" == 0 ]] && chown 1000:1000 "$WORK/.roj/prompt.md"
+          ROJ_AGENT_EXTRA_ARGS=(-e ROJ_GATEWAY_TOKEN=unused)
+          roj_agent_run "$NETID" "$WORK" sh -c 'opencode run --standalone "$(cat .roj/prompt.md)"' ;;
     *) echo "nepoznat izvršilac $EXECUTOR" >&2; return 2 ;;
   esac; }
 
-T0=$SECONDS; attempt=0; failed=0; passed=false; feedback=""
+export ROJ_TIMEOUT_SEC=$((TIMEOUT_MIN*60))
+T0=$SECONDS; attempt=0; failed=0; passed=false; cp "$RUN/prompt.md" "$RUN/prompt-current.md"
 while (( attempt < ATTEMPTS )); do
-  attempt=$((attempt+1)); echo "== pokušaj $attempt/$ATTEMPTS ($EXECUTOR)"
-  prompt="$(cat "$RUN/prompt.md")${feedback}"
-  if ! run_executor "$prompt" > "$RUN/attempt-$attempt.log" 2>&1; then
-    rc=$?; echo "izvršilac završio sa kodom $rc"; [[ $rc == 3 || $rc == 127 ]] && { failed=$((failed+1)); break; }
-  fi
-  if ( cd "$WORK" && env -i PATH="$PATH" HOME="$SANDBOX/home" bash -c "$CHECK" ) > "$RUN/check-$attempt.log" 2>&1; then
-    passed=true; echo "provera prošla"; break
-  fi
+  attempt=$((attempt+1)); echo "== pokušaj $attempt/$ATTEMPTS ($EXECUTOR, sandbox)"
+  set +e; run_executor "$RUN/prompt-current.md" > "$RUN/attempt-$attempt.log" 2>&1; rc=$?; set -e
+  if (( rc != 0 )); then echo "izvršilac završio sa kodom $rc"; [[ $rc == 3 ]] && { failed=$((failed+1)); break; }; fi
+  if roj_check_run "$WORK" "$CHECK" > "$RUN/check-$attempt.log" 2>&1; then passed=true; echo "provera prošla (bez mreže)"; break; fi
   failed=$((failed+1)); echo "provera NIJE prošla"
-  feedback=$'\n\n## Previous attempt failed the check `'"$CHECK"$'`. Fix it. Last output:\n```\n'"$(tail -60 "$RUN/check-$attempt.log")"$'\n```\n'
+  { cat "$RUN/prompt.md"; printf '\n\n## Previous attempt failed the check `%s`. Fix it. Last output:\n```\n' "$CHECK"; tail -60 "$RUN/check-$attempt.log"; printf '```\n'; } > "$RUN/prompt-current.md"
 done
 
-# 3. čuvar putanja + patch
-( cd "$WORK" && git add -A >/dev/null && git diff --cached --name-only ) > "$RUN/files.txt"
+# 4. Čuvar putanja + patch
+( cd "$WORK" && git -c safe.directory="*" add -A >/dev/null && git -c safe.directory="*" diff --cached --name-only ) > "$RUN/files.txt"
 violations=()
 while IFS= read -r f; do [[ -z "$f" ]] && continue
   ok=false; for g in $ALLOW; do [[ "$f" == $g ]] && ok=true; done
   for g in $FORBIDDEN; do [[ "$f" == $g ]] && ok=false; done
   $ok || violations+=("$f")
 done < "$RUN/files.txt"
-( cd "$WORK" && git diff --cached --binary ) > "$RUN/patch.diff"
+( cd "$WORK" && git -c safe.directory="*" diff --cached --binary ) > "$RUN/patch.diff"
 if (( ${#violations[@]} )); then passed=false; printf '%s\n' "${violations[@]}" > "$RUN/violations.txt"
   echo "ČUVAR PUTANJA: izmene van dozvoljenog opsega -> patch odbijen:"; printf '  %s\n' "${violations[@]}"; fi
 
-P1="$(vllm_tokens vllm:prompt_tokens_total)"; G1="$(vllm_tokens vllm:generation_tokens_total)"
-result="$(jq -n --arg task "$ID" --arg run "$RUN_ID" --arg ex "$EXECUTOR" --argjson a "$attempt" --argjson f "$failed" \
-  --argjson p "$passed" --argjson s "$((SECONDS-T0))" --argjson pt "$((P1-P0))" --argjson gt "$((G1-G0))" \
-  --argjson files "$(wc -l < "$RUN/files.txt")" --argjson v "${#violations[@]}" \
-  '{ts:(now|todate), kind:"task", version:"B", task:$task, run:$run, executor:$ex, attempts:$a, failedAttempts:$f,
-    passed:$p, wallSec:$s, promptTokens:$pt, generatedTokens:$gt, filesChanged:$files, guardViolations:$v}')"
+# 5. Tokeni iz gateway loga (bez sadržaja), rezultat i metrika
+cp "$LOGS/usage.jsonl" "$RUN/usage.jsonl" 2>/dev/null || true
+PT=0; GT=0
+if [[ -s "$RUN/usage.jsonl" ]]; then
+  PT=$(jq -s '[.[].prompt_tokens // 0] | add // 0' "$RUN/usage.jsonl"); GT=$(jq -s '[.[].completion_tokens // 0] | add // 0' "$RUN/usage.jsonl"); fi
+result="$(jq -n --arg task "$ID" --arg run "$RUN_ID" --arg ex "$EXECUTOR" --arg model "${ROJ_LLM_MODEL:-}" \
+  --argjson a "$attempt" --argjson f "$failed" --argjson p "$passed" --argjson s "$((SECONDS-T0))" \
+  --argjson pt "${PT:-0}" --argjson gt "${GT:-0}" --argjson files "$(wc -l < "$RUN/files.txt" | tr -d ' ')" --argjson v "${#violations[@]}" \
+  '{ts:(now|todate), kind:"task", version:"B", task:$task, run:$run, executor:$ex, model:$model, sandbox:"docker",
+    attempts:$a, failedAttempts:$f, passed:$p, wallSec:$s, promptTokens:$pt, generatedTokens:$gt,
+    filesChanged:$files, guardViolations:$v}')"
 echo "$result" > "$RUN/result.json"
 [[ "$EXECUTOR" == stub ]] || echo "$result" | jq -c . >> "$ROOT/metrics/events.jsonl"
 echo "$result" | jq .
-if $passed; then echo "Patch za pregled: $RUN/patch.diff   (primena: git -C <sajt> apply $RUN/patch.diff)"; exit 0; fi
+if $passed; then echo "Patch za pregled: $RUN/patch.diff   (primena posle pregleda: git -C <sajt> apply <patch>)"; exit 0; fi
 exit 1

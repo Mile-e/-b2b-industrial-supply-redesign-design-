@@ -2,13 +2,21 @@
   "_doc": "Cene za obračun. Proveriti pre eksperimenta i ažurirati 'verified'. Claude cene su API-ekvivalent (pri pretplati se ne plaća po tokenu, ali se meri radi poređenja).",
   "verified": "2026-12-02",
   "claude": {
-    "claude-opus-5-5": { "inputPerMTok": 4.0, "outputPerMTok": 20.0, "cacheReadPerMTok": 0.20, "cacheWrite5mPerMTok": 5.0, "cacheWrite1hPerMTok": 8.0 }
+    "claude-opus-5-5": {
+      "inputPerMTok": 4.0,
+      "outputPerMTok": 20.0,
+      "cacheReadPerMTok": 0.20,
+      "cacheWrite5mPerMTok": 5.0,
+      "cacheWrite1hPerMTok": 8.0
+    }
   },
   "gpu": {
-    "_doc": "USD/h. RunPod cene su se menjale u sept. 2026; potvrditi u konzoli pre pokretanja.",
-    "runpod-l40s-secure": 1.09,
-    "runpod-l40s-community": 0.79,
-    "runpod-h100-sxm-secure": 3.49
+    "_doc": "Ne upisivati ručno: tačna cena se čita iz Runpod kataloga (runpod.sh prices) i iz polja cost kreiranog poda (metrics/gpu-state.json)."
   },
-  "storage": { "runpod-volume-running-per-gb-month": 0.10, "runpod-volume-stopped-per-gb-month": 0.20 }
+  "storage": {
+    "_doc": "docs.runpod.io/pods/pricing (2.12.2026)",
+    "containerDiskRunningPerGbMonth": 0.10,
+    "volumeDiskStoppedPerGbMonth": 0.20,
+    "networkVolumePerGbMonth": 0.07
+  }
 }

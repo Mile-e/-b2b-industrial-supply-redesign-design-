@@ -13,5 +13,6 @@ tar -C "$ROOT/starter" --exclude=./node_modules --exclude=./dist --exclude=./.as
 mkdir -p "$DEST/content" "$DEST/public/images"
 cp "$SRC"/content/*.json "$DEST/content/"
 cp "$SRC"/assets/images/* "$DEST/public/images/"
+cp "$SRC"/assets/manifest.json "$DEST/content/assets.json"
 ( cd "$DEST" && npm install --no-audit --no-fund --silent )
 echo "Sajt spreman: $DEST"

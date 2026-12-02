@@ -25,10 +25,15 @@ scripts/
   roj-exec               jedan zadatak → spoljni agent u izolovanoj kopiji → patch za pregled
   metrics.mjs            evidencija vremena, tokena, troškova, ispravki, ocena
   budget.mjs             budžetski čuvar (stop na 20 USD)
-  gpu/runpod.sh          plan / up --confirm / status / down / audit (RunPod)
-  gpu/watchdog.sh        gašenje poda pri neaktivnosti, isteku vremena ili budžeta
+  gpu/runpod.sh          Runpod API v2: plan / prices / balance / up --confirm / status / down / audit
+  gpu/pod-entrypoint.sh  čuvar UNUTAR poda: pod briše sam sebe (neaktivnost, max trajanje, pad vLLM-a)
+  gpu/test-pod-watchdog.sh  lokalni test samobrisanja (lažni vLLM + lažni Runpod API)
+  gpu/watchdog.sh        opcioni lokalni čuvar (drugi sloj)
   gpu/smoke.sh           probni test endpointa (brzina, srpski, tool calling)
-config/                  OpenCode konfiguracija i pravila za sandbox
+  export-repo.sh         izdvajanje u zaseban repozitorijum (samo ova istorija, provera zabranjenih izraza)
+sandbox/                 Docker izolacija izvršnog agenta: lib.sh, LLM gateway (jedini drži ključ),
+                         Dockerfile.agent (OpenCode V2, gradi se samo uz odobrenje), testovi izolacije
+config/                  OpenCode V2 konfiguracija (validirana šemom), pravila za agenta, profili modela (models/)
 metrics/                 budget.json, prices.json, events.jsonl (merenja)
 docs/                    protokol eksperimenta, rubrika, bezbednost, infrastruktura, objava
 ```
@@ -44,9 +49,12 @@ bash scripts/qa.sh sites/dental-demo-a --quick      # bez Lighthouse-a i zamene 
 scripts/roj-exec specs/dental-demo/tasks/B-001.md --site sites/dental-demo-b
 npm run metrics -- report                           # uporedna tabela A/B
 npm run budget                                      # potrošnja GPU budžeta
+bash sandbox/isolation-test.sh                      # stvarni test izolacije agenta (32 provere)
+bash sandbox/test/model-swap-test.sh                # dokaz zamenljivosti modela
+bash scripts/gpu/test-pod-watchdog.sh               # dokaz nezavisnog gašenja GPU-a
 ```
 
-Kontrolna mašina treba Node 22, `jq`, `curl` i `tar`. Za QA treba i Chromium za Playwright (`npx playwright install chromium` na novoj mašini).
+Kontrolna mašina treba Node 22, **Docker**, `jq`, `curl`, `tar` i `git`. Bez Docker-a `roj-exec` odbija rad. Za QA treba i Chromium za Playwright (`npx playwright install chromium` na novoj mašini).
 
 ## Novi klijent (posle pilota)
 

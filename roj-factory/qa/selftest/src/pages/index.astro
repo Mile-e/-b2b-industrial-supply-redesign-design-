@@ -8,8 +8,8 @@ const ld = { "@context": "https://schema.org", "@type": site.business.schemaType
   address: { "@type": "PostalAddress", streetAddress: a.street, addressLocality: a.city, postalCode: a.postalCode, addressCountry: a.country } };
 ---
 <Base title={h.seo.title} description={h.seo.description} jsonLd={ld}>
-  <h1>{h.hero.title}</h1><p>{h.hero.lead}</p>
-  <a href="/kontakt/">{h.hero.primaryCta}</a>
+  <h1>{h.hero.title}</h1>
+  <a class="cta" href="/kontakt/">{h.hero.primaryCta}</a><p>{h.hero.lead}</p>
   <img src={h.hero.image.src} alt={h.hero.image.alt} width={h.hero.image.width} height={h.hero.image.height} />
   {h.highlights.map((x) => <section><h2>{x.title}</h2><p>{x.text}</p></section>)}
   <section data-faq><h2>Česta pitanja</h2>{pages.faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>

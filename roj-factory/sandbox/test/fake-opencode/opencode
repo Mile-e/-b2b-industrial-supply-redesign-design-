@@ -1,0 +1,13 @@
+#!/usr/bin/env node
+// LAŽNI "opencode" za test cevovoda (ne instalira se pravi OpenCode). Prolazi isti put kao pravi agent:
+// čita prompt, zove gateway (bez ključa), upisuje odgovor modela u src/.
+const fs = require("node:fs");
+const prompt = process.argv.slice(2).filter((a) => !a.startsWith("--") && a !== "run").join(" ");
+fetch("http://gateway:8080/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json" },
+  body: JSON.stringify({ model: "executor", messages: [{ role: "user", content: prompt }] }) })
+  .then((r) => r.json()).then((j) => {
+    const reply = j.choices?.[0]?.message?.content ?? "NO REPLY";
+    fs.mkdirSync("src/components", { recursive: true });
+    fs.writeFileSync("src/components/FakeAgent.astro", `<p data-fake>${reply.replace(/[<>]/g, "")}</p>\n`);
+    console.log("fake-opencode: wrote component; prompt chars =", prompt.length);
+  }).catch((e) => { console.error("fake-opencode failed", e.message); process.exit(1); });

@@ -1,11 +1,22 @@
 # Dental Studio Demo – kriterijumi prihvatanja
 
-Verzija je **prihvaćena** kada:
-1. `bash scripts/qa.sh sites/<verzija>` završi sa „SVE KAPIJE PROŠLE“ (sve automatske kapije ispod), **i**
-2. ručni pregled (Claude + naručilac) prema [`docs/REVIEW_RUBRIC.md`](../../docs/REVIEW_RUBRIC.md) nema nijednu ocenu ispod 3, **i**
-3. nema kršenja pravila iz SPEC.md §7 (izmišljene recenzije, kvalifikacije, medicinske tvrdnje, resursi trećih strana).
+Verzija je **prihvaćena** tek kada su ispunjena **sva četiri** uslova:
+1. **Tehnički:** `bash scripts/qa.sh sites/<verzija>` završi sa „SVE KAPIJE PROŠLE“ (sve automatske kapije ispod, uključujući objektivne vizuelne provere).
+2. **Vizuelni kvalitet:** u slepom pregledu prema [`docs/REVIEW_RUBRIC.md`](../../docs/REVIEW_RUBRIC.md) **prosek ≥ 4,0** za `design`, `mobile`, `originality` i `copy`, i nijedna pojedinačna ocena ispod 3.
+3. **Komercijalna upotrebljivost:** naručilac odgovori „da“ na pitanje „Da li bih ovaj sajt bez izmena pokazao stomatologu kao primer našeg rada i naplatio sličan?“ (`commercial`).
+4. **Sadržajna pravila:** nema kršenja SPEC.md §7 (izmišljene recenzije, kvalifikacije, medicinske tvrdnje, resursi trećih strana).
 
-Lighthouse je samo jedna od kapija. Visok Lighthouse rezultat **ne** znači da je sajt prihvaćen.
+Lighthouse i ostale automatske provere su **nužan, ali ne i dovoljan** uslov. Visok Lighthouse rezultat ne znači da je sajt prihvaćen.
+
+## Dizajn pre izrade (zajedničko za A i B)
+
+Visok vizuelni kvalitet se ne postiže time što se „lepota“ testira posle izrade, već time što se jasan dizajn odobri unapred:
+1. Claude izrađuje **`DESIGN_BRIEF.md`**: koncept i ton, paleta i njena upotreba po sekcijama, tipografska skala (fluidne veličine), mreža i razmaci, stil slika, ikona i dugmadi, mikrointerakcije i raspored svake sekcije, za mobilni i desktop prikaz.
+2. Uz brief idu **statični prototipovi dve ključne strane** (početna i kontakt) na 390 px i 1440 px, kao HTML stranica za pregled.
+3. **Vi odobravate ili tražite izmene.** Tek posle odobrenja se brief zamrzava (`pilot-spec-v1`) i obe verzije ga implementiraju.
+4. Na kraju se ocenjuje i **vernost briefu**: odstupanje od odobrenog dizajna je greška, ne „kreativna sloboda“.
+
+Ovako poređenje A i B meri kvalitet izvođenja na istom, unapred odobrenom dizajnu. Rad na dizajnu se meri posebno i ne pripisuje se nijednoj verziji.
 
 ## Automatske kapije (`scripts/qa.sh`)
 
@@ -16,7 +27,9 @@ Lighthouse je samo jedna od kapija. Visok Lighthouse rezultat **ne** znači da j
 | `html` | `html-validate` (`.htmlvalidate.json`) | validan i pristupačan HTML (npr. `&nbsp;` u telefonu, eksplicitni `type` na input poljima) | 0 grešaka |
 | `e2e` | Playwright, desktop 1280 px i Pixel 7 | vidi tabelu ispod | 100% |
 | `audit` | `npm audit --omit=dev --audit-level=high` | ranjive zavisnosti | 0 high/critical |
+| `licence` (deo `static`) | `content/assets.json` | svaka slika u `public/images` je u manifestu; za objavu (`ROJ_RELEASE=1`) sve slike `final` sa licencom | 0 grešaka pri objavi |
 | `lighthouse` | Lighthouse 13, mobilni profil, 5 glavnih strana | Performance / Accessibility / Best Practices / SEO | ≥ 90 / 95 / 95 / 95 |
+| `visual` (deo `e2e`) | `qa/tests/visual.spec.ts` | slike nisu izobličene; tekst nije presečen; font ≥ 16 px i red ≤ 90 znakova; CLS < 0,05 po strani; CTA ka zakazivanju vidljiv bez skrolovanja i visok ≥ 44 px na mobilnom; telefon dostupan jednim dodirom na mobilnom | 100% |
 | `config-swap` | isti E2E na build-u sa `fixtures/alt-client/` | naziv, telefon, adresa, boje, fontovi, šablon naslova, URL, broj usluga i cene drugog klijenta, **bez izmene koda** | 100% |
 
 ### E2E provere (`qa/tests/*.spec.ts`), na svim rutama, desktop i mobilno

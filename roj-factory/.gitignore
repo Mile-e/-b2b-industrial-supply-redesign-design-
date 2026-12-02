@@ -10,3 +10,4 @@ playwright-report/
 *.env.local
 config/roj-exec.env
 sites/_qa-*/
+*.key

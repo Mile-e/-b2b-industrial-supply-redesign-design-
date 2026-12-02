@@ -1,0 +1,41 @@
+// OpenCode V2 (@opencode/cli 2.4.x) konfiguracija za izvršnog agenta u sandbox-u.
+// Proveravano prema https://opencode.ai/docs/permissions , /docs/providers , /docs/config (2. dec 2026).
+// Agent razgovara SAMO sa gateway-em (http://gateway:8080/v1). Pravi endpoint i ključ zna samo gateway,
+// pa zamena modela ne menja ovaj fajl. Pravila: poslednje poklapanje pobeđuje; bez poklapanja = "ask",
+// zato prvo pravilo sve zabranjuje.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "executor/default",
+  "update": "disable",
+  "providers": {
+    "executor": {
+      "name": "ROJ executor (preko gateway-a)",
+      "env": ["ROJ_GATEWAY_TOKEN"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "http://gateway:8080/v1", "chunkTimeout": 300000 },
+      "models": {
+        "default": { "name": "Executor", "modelID": "executor", "limit": { "context": 49152, "output": 16384 } }
+      }
+    }
+  },
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "deny" },
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "glob", "resource": "*", "effect": "allow" },
+    { "action": "grep", "resource": "*", "effect": "allow" },
+    { "action": "edit", "resource": "src/*", "effect": "allow" },
+    { "action": "edit", "resource": "public/*", "effect": "allow" },
+    { "action": "shell", "resource": "npm run build", "effect": "allow" },
+    { "action": "shell", "resource": "npx astro check *", "effect": "allow" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+    { "action": "shell", "resource": "cat *", "effect": "allow" },
+    { "action": "shell", "resource": "head *", "effect": "allow" },
+    { "action": "shell", "resource": "tail *", "effect": "allow" },
+    { "action": "shell", "resource": "wc *", "effect": "allow" },
+    { "action": "shell", "resource": "grep *", "effect": "allow" },
+    { "action": "external_directory", "resource": "*", "effect": "deny" },
+    { "action": "edit", "resource": "src/config/schema.ts", "effect": "deny" },
+    { "action": "edit", "resource": "src/lib/content.ts", "effect": "deny" },
+    { "action": "read", "resource": "*.env", "effect": "deny" }
+  ]
+}
